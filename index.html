@@ -474,10 +474,15 @@ const QUIET = new Set(['separateFiles', 'dataVersion', 'cloudFiles', 'renewCopie
 const MISS = new Error('not saved yet'), KEEP = new Error('keep what is shown');
 let CA = new Map(), quick = null, lastWrite = 0, oldCloud = false, snapT; const flying = {};
 const keyOf = (a, p) => a + JSON.stringify(Object.keys(p || {}).filter(k => p[k] !== undefined && p[k] !== '').sort().map(k => [k, p[k]]));
-const putCopy = (a, p, data, t) => { CA.set(keyOf(a, p), { v: JSON.stringify(data), t }); clearTimeout(snapT); snapT = setTimeout(saveCopies, 800); };
-function saveCopies() { if (!S.user) return; let left = 1500000; const o = {}; CA.forEach((x, k) => { if (x.v.length < 400000 && x.v.length < left && !/^(listUsers|cloudInfo|listApiKeys|auditSearch|systemCheck)/.test(k)) { o[k] = x.v; left -= x.v.length; } }); store.set('snap', JSON.stringify({ version: VERSION, id: S.user.ID, url: server(), o })); }
-function loadCopies() { const s = parseJ(store.get('snap'), null); if (!s || s.version !== VERSION || s.url !== server()) return false; CA = new Map(Object.entries(s.o).map(([k, v]) => [k, { v, t: 0 }])); return CA.has(keyOf('bootstrap')) && CA.has(keyOf('home')); }
-function dropCopies() { CA.clear(); clearTimeout(snapT); store.set('snap', null); }
+/** ver: the data version of the cloud from before the answer was made. While the cloud still has it, the copy is right. */
+const putCopy = (a, p, data, t, ver) => { CA.set(keyOf(a, p), { v: JSON.stringify(data), t, ver }); clearTimeout(snapT); snapT = setTimeout(saveCopies, 800); };
+function saveCopies() { if (!S.user) return; let left = 1500000; const o = {}; CA.forEach((x, k) => { if (x.v.length < 400000 && x.v.length < left && !/^(listUsers|cloudInfo|listApiKeys|auditSearch|systemCheck)/.test(k)) { o[k] = [x.v, x.ver || '']; left -= x.v.length; } }); store.set('snap', JSON.stringify({ version: VERSION, id: S.user.ID, url: server(), o })); }
+function loadCopies() { const s = parseJ(store.get('snap'), null); if (!s || s.version !== VERSION || s.url !== server()) return false; CA = new Map(Object.entries(s.o).map(([k, [v, ver]]) => [k, { v, t: 0, ver }])); return CA.has(keyOf('bootstrap')) && CA.has(keyOf('home')); }
+/** The cloud still has version v: every copy made from it is as good as new. asked: when the question was sent. */
+function stillGood(v, asked) { if (v && asked > lastWrite) CA.forEach(c => { if (c.ver === v && c.t < asked) c.t = asked; }); }
+/** Leaves out what this device already has. Lists that are not part of the books are checked when their page is opened. */
+const LOOSE = /^(listUsers|cloudInfo|backupInfo|listApiKeys|listPdfs)$/, need = l => l.filter(([a, p]) => { const c = CA.get(keyOf(a, p)); return !c || !(LOOSE.test(a) || (dv && c.ver === dv && c.t > lastWrite)); });
+function dropCopies() { dv = ''; CA.clear(); clearTimeout(snapT); store.set('snap', null); }
 
 /* ---- Speed notes and faults ----
  * The last answers are timed on this device for the Health check page. Faults in the code are sent to your own cloud,
@@ -502,18 +507,18 @@ async function autoSync(now) {
   if (!S.user || dvOff || oldCloud || dvBusy || outBusy || document.hidden || !syncEvery() || $('#lock') || (JOB && JOB.state === 'run') || Date.now() - dvAt < (now ? 15000 : syncEvery() - 5000)) return;
   dvBusy = true; dvAt = Date.now();
   try {
-    const was = dv, v = await send('dataVersion', {}, true); if (!was) { dv = v; return; } if (v === was) return;
-    if (!(await pull([['dataVersion', {}], ['bootstrap', {}], ['home', {}]])) || !S.user) return; useBoot(JSON.parse(CA.get(keyOf('bootstrap')).v)); await pull(ahead()); pullMore(1500);
+    const was = dv, t = Date.now(), v = await send('dataVersion', {}, true); stillGood(v, t); if (!was) { dv = v; return; } if (v === was) return;
+    if (!(await pull([['dataVersion', {}], ['bootstrap', {}], ['home', {}]])) || !S.user) return; useBoot(JSON.parse(CA.get(keyOf('bootstrap')).v)); await pull(need(ahead())); pullMore(1500);
     if (S.user && idle()) await render(false, true);
   } catch (e) { if (/Unknown action/.test(e.message)) dvOff = true; } finally { dvBusy = false; }
 }
 setInterval(() => autoSync(), 20000); document.addEventListener('visibilitychange', () => { if (!document.hidden) autoSync(true); });
 /** Compares every page kept on this device with the cloud, and replaces the ones that differ. */
 async function compare() {
-  const plain = v => (Array.isArray(v) ? v.map(plain) : v && typeof v === 'object' ? Object.fromEntries(Object.keys(v).sort().map(k => [k, plain(v[k])])) : v), all = [...CA.keys()].map(k => [k, /^\w+/.exec(k)[0]]).filter(([, a]) => /^(bootstrap|home|listVouchers|statementLines|ledger|finalAccounts|reconciliation|pocketMoney|dashboard)$/.test(a)), diff = [], t = Date.now();
+  const plain = v => (Array.isArray(v) ? v.map(plain) : v && typeof v === 'object' ? Object.fromEntries(Object.keys(v).sort().map(k => [k, plain(v[k])])) : v), all = [...CA.keys()].map(k => [k, /^\w+/.exec(k)[0]]).filter(([, a]) => /^(bootstrap|home|listVouchers|statementLines|ledger|finalAccounts|reconciliation|pocketMoney|dashboard)$/.test(a)), diff = [], t = Date.now(), had = dv;
   for (let i = 0; i < all.length; i += 12) {
     const part = all.slice(i, i + 12).map(([k, a]) => [a, Object.fromEntries(JSON.parse(k.slice(a.length)))]), r = await call('batch', { calls: part.map(([action, payload]) => ({ action, payload })) }, true); if (t < lastWrite) throw new Error('Something was saved meanwhile. Compare again.');
-    r.forEach((x, n) => { if (!x.ok) return; const c = CA.get(all[i + n][0]); if (!c || JSON.stringify(plain(JSON.parse(c.v))) !== JSON.stringify(plain(x.data))) diff.push(part[n][0]); putCopy(part[n][0], part[n][1], x.data, t); });
+    r.forEach((x, n) => { if (!x.ok) return; const c = CA.get(all[i + n][0]); if (!c || JSON.stringify(plain(JSON.parse(c.v))) !== JSON.stringify(plain(x.data))) diff.push(part[n][0]); putCopy(part[n][0], part[n][1], x.data, t, had); });
   }
   return { pages: all.length, diff };
 }
@@ -534,13 +539,13 @@ async function send(action, payload, silent) {
 async function call(action, payload, silent, again) {
   if (!READS.has(action)) { if (quick) throw MISS; const d = await send(action, payload, silent); if (!QUIET.has(action)) lastWrite = Date.now(); return d; }
   const k = keyOf(action, payload);
-  if (quick) { const c = CA.get(k), d = c ? { v: JSON.parse(c.v), t: c.t } : derive(action, payload || {}); if (!d) throw MISS; quick.t = Math.min(quick.t, d.t); return over(action, payload, d.v); }
+  if (quick) { const c = CA.get(k), d = c ? { v: JSON.parse(c.v), t: c.t, ver: c.ver } : derive(action, payload || {}); if (!d) throw MISS; quick.t = Math.min(quick.t, d.t); if (!d.ver || d.ver !== dv) quick.old = true; return over(action, payload, d.v); }
   if (flying[k] && flying[k].t > lastWrite) return over(action, payload, JSON.parse(JSON.stringify(await flying[k].p)));
-  const t = Date.now(), who = S.token, p = send(action, payload, silent).catch(e => { if (!e.net || S.token !== who) throw e; return new Promise(r => setTimeout(r, 700)).then(() => send(action, payload, silent)); }), f = (flying[k] = { t, p });
-  try { const d = await p; if (S.token === who && t < lastWrite && !again) return await call(action, payload, silent, true); if (S.token === who && t >= lastWrite) putCopy(action, payload, d, t); return over(action, payload, d); } finally { if (flying[k] === f) delete flying[k]; }
+  const t = Date.now(), had = dv, who = S.token, p = send(action, payload, silent).catch(e => { if (!e.net || S.token !== who) throw e; return new Promise(r => setTimeout(r, 700)).then(() => send(action, payload, silent)); }), f = (flying[k] = { t, p });
+  try { const d = await p; if (S.token === who && t < lastWrite && !again) return await call(action, payload, silent, true); if (S.token === who && t >= lastWrite) putCopy(action, payload, d, t, had); return over(action, payload, d); } finally { if (flying[k] === f) delete flying[k]; }
 }
 /** All entries kept on this device, if the cloud has not more than 1,000 of them. */
-const FULL = { limit: 1000 }, fullCopy = () => { const c = CA.get(keyOf('listVouchers', FULL)), v = c && JSON.parse(c.v); return v && v.total <= v.rows.length ? { v, t: c.t } : null; };
+const FULL = { limit: 1000 }, fullCopy = () => { const c = CA.get(keyOf('listVouchers', FULL)), v = c && JSON.parse(c.v); return v && v.total <= v.rows.length ? { v, t: c.t, ver: c.ver } : null; };
 const allV = () => { const c = fullCopy(); return c ? over('listVouchers', FULL, c.v).rows : Object.values(VC); };
 const low = x => (typeof x === 'number' ? x : String(x === null || x === undefined ? '' : x).toLowerCase()), sortBy = (l, get, dir, usual) => l.sort((a, b) => { const x = low(get(a)), y = low(get(b)); return x === y ? usual(a, b) : (x < y ? -1 : 1) * dir; });
 /** Answers from what is already here: a search in the entries, or a shorter time of a ledger. The rules are the same as in Code.gs. */
@@ -549,12 +554,12 @@ function derive(action, p) {
     const c = fullCopy(); if (!c || (p.status === 'PENDING' && !can('entries.all'))) return null; const q = low(p.q || ''), either = (v, id) => v.BOOK_ID === id || v.HEAD_ID === id;
     const l = c.v.rows.filter(v => !(p.status && v.STATUS !== p.status || p.accountId && !either(v, p.accountId) || p.headId && !either(v, p.headId) || p.mode && v.MODE !== p.mode || p.payBy && v['PAY BY'] !== p.payBy || p.min && v.AMT < +p.min || p.max && v.AMT > +p.max || p.from && v.DATE < p.from || p.to && v.DATE > p.to) && (!q || [v.VNO, v.HEAD, v['BOOK NAME'], v.REMARK, v['PAY BY'], v.AMT, v.REF].join(' ').toLowerCase().includes(q)));
     const [k, d] = (p.sort || 'date.d').split('.'), col = { date: 'DATE', amt: 'AMT', name: 'HEAD', book: 'BOOK NAME', vno: 'VNO', type: 'MODE', by: 'by' }[k], sum = m => l.reduce((t, v) => (v.MODE === m && v.STATUS !== 'REJECTED' ? r2(t + v.AMT) : t), 0);
-    sortBy(l, v => v[col], d === 'a' ? 1 : -1, byDate); return { v: { total: l.length, in: sum('INCOME'), out: sum('PAYMENT'), rows: l.slice(0, p.limit || 100) }, t: c.t };
+    sortBy(l, v => v[col], d === 'a' ? 1 : -1, byDate); return { v: { total: l.length, in: sum('INCOME'), out: sum('PAYMENT'), rows: l.slice(0, p.limit || 100) }, t: c.t, ver: c.ver };
   }
   if (action === 'ledger') for (const [k, c] of CA) {
     if (!k.startsWith('ledger') || !k.includes(p.accountId)) continue; const l = JSON.parse(c.v); if (l.accountId !== p.accountId || l.from > p.from || l.to < p.to || fyFrom(p.from) !== fyFrom(l.from)) continue;
     let bal = l.opening; const rows = []; l.rows.forEach(r => { if (r.date < p.from) bal = r.bal; else if (r.date <= p.to) rows.push(r); });
-    return { v: totals({ ...l, from: p.from, to: p.to, opening: bal, rows }), t: c.t };
+    return { v: totals({ ...l, from: p.from, to: p.to, opening: bal, rows }), t: c.t, ver: c.ver };
   }
   return null;
 }
@@ -563,8 +568,10 @@ const r2 = n => Math.round(n * 100) / 100;
 function totals(l) { let bal = l.opening, dr = Math.max(bal, 0), cr = Math.max(-bal, 0); l.rows.forEach(r => { bal = r2(bal + r.dr - r.cr); dr = r2(dr + r.dr); cr = r2(cr + r.cr); r.bal = bal; }); return Object.assign(l, { totalDr: dr, totalCr: cr, closing: bal }); }
 /** Gets the usual pages in one request, so they are ready before they are opened. */
 async function pull(calls) {
-  const t = Date.now(), who = S.token, r = await send('batch', { calls: calls.map(([action, payload]) => ({ action, payload })) }, true); if (S.token !== who || t < lastWrite) return false;
-  r.forEach((x, i) => { if (!x.ok) return; if (calls[i][0] === 'dataVersion') dv = x.data; else putCopy(calls[i][0], calls[i][1], x.data, t); }); return true;
+  if (!calls.length) return true; const t = Date.now(), had = dv, who = S.token, r = await send('batch', { calls: calls.map(([action, payload]) => ({ action, payload })) }, true); if (S.token !== who || t < lastWrite) return false;
+  // The version is asked first in a batch, so the rest of the answer is not older than it.
+  const first = calls[0][0] === 'dataVersion' && r[0].ok ? r[0].data : ''; if (first) { dv = first; dvAt = t; stillGood(first, t); }
+  r.forEach((x, i) => { if (x.ok && calls[i][0] !== 'dataVersion') putCopy(calls[i][0], calls[i][1], x.data, t, first || had); }); return true;
 }
 const DEF = { // what a page asks for when it is opened from the menu
   entries: () => ({ limit: 100 }), period: () => ({ from: fyFrom(S.today), to: S.today }), book: bank => ((bank && active().find(x => x['ACCOUNT TYPE'] === 'Bank')) || active().find(isBook) || {}).ID
@@ -572,7 +579,7 @@ const DEF = { // what a page asks for when it is opened from the menu
 function ahead() {
   const l = [], add = (r, a, p) => can(r) && l.push([a, p]), d = DEF.period(), cash = DEF.book(), bank = DEF.book(1);
   add('entries.view', 'listVouchers', DEF.entries()); add('approve.view', 'statementLines', {}); add('approve.view', 'listVouchers', { status: 'PENDING', limit: 1000 }); add('reports.view', 'finalAccounts', d);
-  if (canDash()) l.push(['dashboard', d]); l.unshift(['dataVersion', {}]);
+  if (canDash()) l.push(['dashboard', d]);
   if (cash) add('ledger.view', 'ledger', { ...d, accountId: cash }); if (bank) add('recon.view', 'reconciliation', { bookId: bank, date: S.today }); add('pocket.view', 'pocketMoney', {}); return l;
 }
 
@@ -581,15 +588,17 @@ let moreT;
 function pullMore(wait) {
   clearTimeout(moreT); moreT = setTimeout(async () => {
     if (!S.user || oldCloud || S.version !== VERSION || document.hidden || changes().length) return; const l = [], d = DEF.period(), who = S.token, add = (r, a, p) => can(r) && l.push([a, p]);
-    add('entries.view', 'listVouchers', FULL); if (admin()) l.push(['listUsers', {}], ['backupInfo', {}], ['cloudInfo', {}]); if (tech()) l.push(['listApiKeys', {}]); add('reports.view', 'listPdfs', {});
+    add('entries.view', 'listVouchers', FULL);
     PERIODS().slice(1).forEach(([, from, to]) => { add('reports.view', 'finalAccounts', { from, to }); if (canDash()) l.push(['dashboard', { from, to }]); });
     if (can('ledger.view')) S.accounts.filter(a => isBook(a) || a.balance).sort((a, b) => isBook(b) - isBook(a) || Math.abs(b.balance) - Math.abs(a.balance)).slice(0, 36).forEach(a => l.push(['ledger', { ...d, accountId: a.ID }]));
     active().filter(isBook).slice(0, 6).forEach(a => add('recon.view', 'reconciliation', { bookId: a.ID, date: S.today }));
-    try { for (let i = 0; i < l.length; i += 12) if (S.token !== who || !(await pull(l.slice(i, i + 12)))) return; } catch (e) { /* these pages load when they are opened */ }
+    if (admin()) l.push(['listUsers', {}], ['cloudInfo', {}]); if (tech()) l.push(['listApiKeys', {}]); if (admin()) l.push(['backupInfo', {}]); add('reports.view', 'listPdfs', {}); // Drive is slow, so these come last
+    const todo = need(l), line = async () => { while (todo.length && S.token === who && (await pull(todo.splice(0, 12)))) { /* the next part */ } };
+    try { await Promise.all([line(), line()]); } catch (e) { /* these pages load when they are opened */ }
   }, wait);
 }
 
-const VERSION = '2.7';
+const VERSION = '2.8';
 /** Device code and QR code hold the cloud link and the API key, so a phone connects without typing. */
 const Device = {
   make: (url, key) => 'PMC1.' + btoa(JSON.stringify([url, key])).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''),
@@ -732,8 +741,11 @@ const skeleton = p => { const b = (h, n) => `<div class="sk" style="height:${h}p
 function paint(h) {
   const m = $('main'), at = document.activeElement && document.activeElement.type === 'search' ? document.activeElement.selectionStart : null, typed = $$('input:not([type=checkbox]):not([type=file]),textarea', m).filter(i => i.id && i.value !== i.defaultValue).map(i => [i.id, i.value]), f = document.activeElement, on = f && m.contains(f) && f.id;
   m.innerHTML = h; typed.forEach(([id, v]) => { const i = document.getElementById(id); if (i) i.value = v; }); if (on) { const i = document.getElementById(on); if (i) { i.focus({ preventScroll: true }); if (at !== null && i.type === 'search') i.setSelectionRange(at, at); } }
-  if (P[page].after) P[page].after(); drawJob();
+  fillRest(m); if (P[page].after) P[page].after(); drawJob();
 }
+/** Long tables: the first rows are shown at once, the others follow in small parts so the page never stops. */
+let REST = null; const rows = (l, f) => { REST = l.length > 160 ? { l, f, at: 100 } : null; return (REST ? l.slice(0, 100) : l).map(f).join('') + (REST ? '<tr class="rest"></tr>' : ''); };
+function fillRest(m) { const mark = $('.rest', m), r = REST; if (!mark || !r) return; let at = r.at; const next = () => { if (!mark.isConnected) return; mark.insertAdjacentHTML('beforebegin', r.l.slice(at, (at += 150)).map(r.f).join('')); if (at < r.l.length) setTimeout(next, 0); else mark.remove(); }; setTimeout(next, 60); }
 const updating = on => { const b = $('#sync'); if (b) b.classList.toggle('spin', on); };
 /** enter: the page was opened. soft: only a tab was changed. Both start with the saved copy if there is one. */
 async function render(enter, soft) {
@@ -744,7 +756,7 @@ async function render(enter, soft) {
   if ((enter || soft) && (FAST.has(page) || KEPT.has(page))) {
     const q = (quick = { t: Infinity });
     try { shown = await P[page](args); } catch (e) { if (e !== MISS) { CA.clear(); } } finally { quick = null; }
-    if (n !== seq) return; if (shown !== null) { paint(shown); start(); if (changes().some(o => !o.bad) || (page !== 'users' && q.t > lastWrite && q.t > Date.now() - 20000)) return; A.reval = true; }
+    if (n !== seq) return; if (shown !== null) { paint(shown); start(); if (changes().some(o => !o.bad) || (page !== 'users' && q.t > lastWrite && (q.t > Date.now() - 20000 || (!q.old && FAST.has(page) && !dvOff && syncEvery() && (autoSync(true), 1))))) return; A.reval = true; }
   }
   const began = Date.now(); if (shown === null && !enter) m.classList.add('wait');
   let slow; if (shown === null && enter) { m.classList.remove('enter'); m.innerHTML = skeleton(page); slow = setTimeout(() => { const x = $('.slow', m); if (x) x.classList.remove('hide'); }, 7000); }
@@ -772,9 +784,9 @@ function shell() {
 function badge(n) { const b = $('#bdg'); if (b) { b.className = n ? 'badge' : ''; b.textContent = n ? (n > 99 ? '99+' : n) : ''; } }
 async function enterApp(first) {
   const t = Date.now(); let live = !!first; uiSet = false;
-  if (first) { putCopy('bootstrap', {}, first.boot, t); putCopy('home', {}, first.home, t); }
-  const saved = !first && loadCopies(), begin = [['bootstrap', {}], ['home', {}]];
-  const fetchFirst = async silent => { try { return await pull(begin); } catch (e) { if (!/Unknown action/.test(e.message)) throw e; oldCloud = true; await Promise.all(begin.map(([a, p]) => call(a, p, silent))); return true; } };
+  if (first) { dv = first.v || ''; putCopy('bootstrap', {}, first.boot, t, dv); putCopy('home', {}, first.home, t, dv); }
+  const saved = !first && loadCopies(), begin = [['dataVersion', {}], ['bootstrap', {}], ['home', {}]];
+  const fetchFirst = async silent => { try { return await pull(begin); } catch (e) { if (!/Unknown action/.test(e.message)) throw e; oldCloud = true; await Promise.all(begin.slice(1).map(([a, p]) => call(a, p, silent))); return true; } };
   if (!first && !saved) { await fetchFirst(); live = true; }
   const read = k => JSON.parse(CA.get(keyOf(k)).v); useBoot(read('bootstrap')); if (live === false) uiSet = false;
   shell(); hist = []; page = ''; if (saved) CA.forEach(c => (c.t = 0)); await openHome(saved);
@@ -783,7 +795,7 @@ async function enterApp(first) {
   (async () => {
     try {
       if (saved) { const mine = () => JSON.stringify([S.user.NAME, S.user.ROLE, S.user.access]), was = mine(); updating(true); const ok = await fetchFirst(true); updating(false); if (ok && S.user) { useBoot(read('bootstrap')); if (mine() !== was) { shell(); hist = []; page = 'home'; args = {}; } if (page === 'home') await render(false, true); } }
-      if (oldCloud || S.version !== VERSION) toast(`Update needed: the cloud code is version ${S.version || '1.0'}, this app is ${VERSION}. Paste the new Code.gs and deploy it.`, true); if (!oldCloud && S.user) { split(); await pull(ahead()); pullMore(600); }
+      if (oldCloud || S.version !== VERSION) toast(`Update needed: the cloud code is version ${S.version || '1.0'}, this app is ${VERSION}. Paste the new Code.gs and deploy it.`, true); if (!oldCloud && S.user) { split(); const first = need(ahead()); await pull(dv ? first : [['dataVersion', {}], ...first]); pullMore(600); }
     } catch (e) { updating(false); if (S.user && saved) toast(e.net ? 'No connection. Showing the last saved data.' : e.message, true); }
   })();
 }
@@ -926,7 +938,7 @@ async function sendOut() {
       toast(r.STATUS === 'PENDING' ? `VNO ${r.VNO} is in the cloud, waiting for approval` : `VNO ${r.VNO} is in the cloud`);
       const fresh = a => { if (a && a.v && a.v.ID === r.ID) a.v = { ...a.v, ...r, _rid: '', _bad: '' }; }; if (page === 'view') fresh(args); hist.forEach(h => h[0] === 'view' && fresh(h[1])); if (idle() || (page === 'view' && !$('#modal'))) await render(false, true);
     }
-    if (sent && S.user && await pull([['dataVersion', {}], ['bootstrap', {}], ['home', {}]]).catch(() => false)) { useBoot(JSON.parse(CA.get(keyOf('bootstrap')).v)); if (idle()) await render(false, true); if (S.user && !outRead().some(x => !x.bad)) { await pull(ahead()).catch(() => 0); pullMore(4000); } }
+    if (sent && S.user && await pull([['dataVersion', {}], ['bootstrap', {}], ['home', {}]]).catch(() => false)) { useBoot(JSON.parse(CA.get(keyOf('bootstrap')).v)); if (idle()) await render(false, true); if (S.user && !outRead().some(x => !x.bad)) { await pull(need(ahead())).catch(() => 0); pullMore(12000); } }
   } finally { outBusy = false; }
 }
 setInterval(() => { if (S.user && !document.hidden && !$('#lock') && outRead().some(x => !x.bad)) sendOut(); }, 15000); addEventListener('online', () => S.user && sendOut());
@@ -1174,7 +1186,7 @@ P.ledger = async a => {
   a.from = a.from || fyFrom(S.today); a.to = a.to || S.today; a.accountId = a.accountId || (active().find(isBook) || {}).ID; if (!a.accountId) return none('Create a ledger first.', 'newAcc', 'Create ledger'); const l = (L = await call('ledger', { from: a.from, to: a.to, accountId: a.accountId }));
   const v = (l.view = sift(l.rows, a, LV, r => [r.vno, r.head, r.remark, r.dr || r.cr, r.type])), part = v.length < l.rows.length, sum = k => v.reduce((t, r) => r2(t + r[k]), 0), [sk, sd] = (a.s || 'date.a').split('.'), th = (k, t, n) => `<th${n ? ' class="n"' : ''} ${k === sk ? `aria-sort="${sd === 'a' ? 'ascending' : 'descending'}"` : ''}><button data-act="sortBy" data-k="${k}">${t}${k === sk ? (sd === 'a' ? ' ↑' : ' ↓') : ''}</button></th>`, line = (t, x, y, z) => `<tr${z === undefined ? ' class="tot"' : ''}><td></td><td></td><td></td><td>${t}</td><td></td><td class="n">${money(x)}</td><td class="n">${money(y)}</td><td class="n">${z === undefined ? '' : money(z)}</td></tr>`;
   const sums = key => { const m = {}; v.forEach(r => { const k = key(r), x = m[k] || (m[k] = { k, n: 0, dr: 0, cr: 0 }); x.n++; x.dr = r2(x.dr + r.dr); x.cr = r2(x.cr + r.cr); }); return Object.values(m); }, g = a.g || 'all';
-  const table = g === 'all' ? `<table><tr>${th('date', 'Date')}${th('name', 'Head')}${th('vno', 'VNO')}${th('remark', 'Remark')}${th('type', 'Type')}${th('dr', 'DR', 1)}${th('cr', 'CR', 1)}<th class="n">Run bal</th></tr>${part ? '' : line('Opening balance', Math.max(l.opening, 0), Math.max(-l.opening, 0), l.opening)}${v.map(r => `<tr data-act="openV" data-id="${esc(r.id)}"><td class="num">${dmy(r.date)}</td><td>${esc(r.head)}</td><td>${r.vno}</td><td><div class="rm">${esc(r.remark)}</div></td><td>${r.type}</td><td class="n">${money(r.dr)}</td><td class="n">${money(r.cr)}</td><td class="n ${r.bal < 0 ? 'out' : ''}">${money(r.bal)}</td></tr>`).join('')}${part ? line('Total of these entries', sum('dr'), sum('cr')) : line('Sub total', l.totalDr, l.totalCr)}${line(part ? 'Closing balance of the ledger' : 'Closing balance', Math.max(-l.closing, 0), Math.max(l.closing, 0))}</table>`
+  const table = g === 'all' ? `<table><tr>${th('date', 'Date')}${th('name', 'Head')}${th('vno', 'VNO')}${th('remark', 'Remark')}${th('type', 'Type')}${th('dr', 'DR', 1)}${th('cr', 'CR', 1)}<th class="n">Run bal</th></tr>${part ? '' : line('Opening balance', Math.max(l.opening, 0), Math.max(-l.opening, 0), l.opening)}${rows(v, r => `<tr data-act="openV" data-id="${esc(r.id)}"><td class="num">${dmy(r.date)}</td><td>${esc(r.head)}</td><td>${r.vno}</td><td><div class="rm">${esc(r.remark)}</div></td><td>${r.type}</td><td class="n">${money(r.dr)}</td><td class="n">${money(r.cr)}</td><td class="n ${r.bal < 0 ? 'out' : ''}">${money(r.bal)}</td></tr>`)}${part ? line('Total of these entries', sum('dr'), sum('cr')) : line('Sub total', l.totalDr, l.totalCr)}${line(part ? 'Closing balance of the ledger' : 'Closing balance', Math.max(-l.closing, 0), Math.max(l.closing, 0))}</table>`
     : `<table><tr><th>${g === 'head' ? 'Head' : 'Month'}</th><th class="n">Entries</th><th class="n">DR</th><th class="n">CR</th><th class="n">DR less CR</th></tr>${sums(r => (g === 'head' ? r.head : r.date.slice(0, 7))).sort((x, y) => (g === 'head' ? (sk === 'name' ? (x.k < y.k ? -1 : 1) * (sd === 'a' ? 1 : -1) : (y.dr + y.cr - x.dr - x.cr) * (sk !== 'date' && sd === 'a' ? -1 : 1)) : (x.k < y.k ? -1 : 1) * (sk === 'date' && sd === 'd' ? -1 : 1))).map(x => `<tr><td>${esc(g === 'head' ? x.k : monthLabel(x.k))}</td><td class="n">${x.n}</td><td class="n">${money(x.dr)}</td><td class="n">${money(x.cr)}</td><td class="n ${x.dr < x.cr ? 'out' : ''}">${money(r2(x.dr - x.cr))}</td></tr>`).join('')}<tr class="tot"><td>Total</td><td class="n">${v.length}</td><td class="n">${money(sum('dr'))}</td><td class="n">${money(sum('cr'))}</td><td class="n">${money(r2(sum('dr') - sum('cr')))}</td></tr></table>`;
   return `${periods(a)}<div class="card">${group('Ledger name', pickBtn('ANY', a.accountId))}${range(a)}<div class="row wrap"><button class="btn p g" data-act="range">Show</button><button class="btn" data-act="pdf" data-type="ledger">${ic('down')}PDF</button><button class="btn" data-act="xlLedger">${ic('down')}Excel</button></div></div>
   ${bar(a)}<div class="row wrap between" style="margin-bottom:10px">${seg('lgrp', [['all', 'All'], ['head', 'By head'], ['month', 'By month']], g)}<span class="small mute">${part ? v.length + ' of ' + l.rows.length : l.rows.length} ${l.rows.length === 1 ? 'entry' : 'entries'}</span></div>${v.length || !part ? `<div class="tw lt">${table}</div>` : none('Nothing matches this filter.', 'clearF', 'Clear filter')}`;
