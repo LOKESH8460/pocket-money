@@ -1,0 +1,934 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Pocket Money Manager</title>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&family=Hind:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Two colours drive every theme: --brand (surfaces, headers) and --accent (actions). */
+:root{--brand:#334155;--accent:#2563eb;--on-accent:#fff;--on-brand:#fff;--r:14px;--fs:16px;--gap:14px;
+ --bg:color-mix(in srgb,var(--brand) 6%,#fff);--card:#fff;--card2:color-mix(in srgb,var(--brand) 5%,#fff);--line:color-mix(in srgb,var(--brand) 16%,#fff);
+ --ink:color-mix(in srgb,var(--brand) 45%,#0b0d10);--mute:color-mix(in srgb,var(--brand) 45%,#5b626b);--in:#0b7a4b;--out:#c22f3d;--link:color-mix(in srgb,var(--accent) 45%,var(--ink));
+ --head:"Baloo 2","Hind",system-ui,sans-serif;--body:"Hind",system-ui,-apple-system,"Segoe UI","Noto Sans","Noto Sans Devanagari",sans-serif;--shadow:0 1px 2px rgba(15,23,35,.06),0 6px 18px rgba(15,23,35,.06)}
+html.dark{--bg:color-mix(in srgb,var(--brand) 26%,#0a0c0f);--card:color-mix(in srgb,var(--brand) 36%,#12151a);--card2:color-mix(in srgb,var(--brand) 48%,#161a20);--line:color-mix(in srgb,var(--brand) 45%,#3a414b);
+ --ink:#eef1f5;--mute:#a7b0bc;--in:#4fd09a;--out:#ff8a92;--link:color-mix(in srgb,var(--accent) 65%,#fff);--shadow:none;color-scheme:dark}
+html.black{--bg:#000;--card:#0d0f12;--card2:#171a1f;--line:#2b3038}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{font-size:var(--fs)}
+body{margin:0;font-family:var(--body);background:var(--bg);color:var(--ink);line-height:1.45;min-height:100dvh;transition:background-color .3s,color .3s}
+html.pat-dots body{background-image:radial-gradient(var(--line) 1px,transparent 1.2px);background-size:18px 18px}
+html.pat-rule body{background-image:repeating-linear-gradient(transparent 0 31px,var(--line) 31px 32px)}
+html.pat-glow body{background-image:radial-gradient(70% 40% at 100% 0,color-mix(in srgb,var(--accent) 22%,transparent),transparent),radial-gradient(60% 40% at 0 100%,color-mix(in srgb,var(--brand) 30%,transparent),transparent);background-attachment:fixed}
+h1,h2,h3{font-family:var(--head);line-height:1.15;margin:0;text-wrap:balance}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.in{color:var(--in)}.out{color:var(--out)}.mute{color:var(--mute)}.small{font-size:.86rem}.r{text-align:right}.hide{display:none!important}
+svg.i{width:1.4em;height:1.4em;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;vertical-align:middle}
+
+/* shell */
+#shell{display:grid;min-height:100dvh;grid-template-rows:auto 1fr;grid-template-columns:minmax(0,1fr)}
+#top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:6px;padding:calc(8px + env(safe-area-inset-top)) 12px 8px;background:var(--brand);color:var(--on-brand)}
+#top h1{font-size:1.3rem;font-weight:700;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ib{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;flex:none;position:relative}
+.ib:active{background:rgba(127,127,127,.25)}
+main{padding:16px 14px calc(104px + env(safe-area-inset-bottom));max-width:980px;width:100%;margin:0 auto;min-width:0}
+#nav{position:fixed;z-index:30;left:0;right:0;bottom:0;display:grid;grid-template-columns:1fr 1fr 76px 1fr 1fr;align-items:end;background:var(--card);border-top:1px solid var(--line);padding:4px 6px calc(4px + env(safe-area-inset-bottom))}
+#nav button{display:grid;justify-items:center;gap:1px;font-size:.76rem;font-weight:600;color:var(--mute);padding:6px 2px;min-height:52px;border-radius:12px;position:relative}
+#nav button[aria-current]{color:var(--ink)}#nav button[aria-current] svg{color:var(--link);animation:pop .3s}
+#nav .plus{width:62px;height:62px;border-radius:50%;background:var(--accent);color:var(--on-accent);margin:-24px auto 4px;place-content:center;padding:0;box-shadow:0 6px 16px color-mix(in srgb,var(--accent) 45%,transparent)}
+#nav .plus svg{width:30px;height:30px;stroke-width:2.6}
+.badge{position:absolute;top:2px;left:calc(50% + 6px);min-width:19px;height:19px;border-radius:10px;background:var(--out);color:#fff;font-size:.7rem;font-weight:700;display:grid;place-items:center;padding:0 5px}
+html.dark .badge{color:#2a0508}
+@media(min-width:900px){#shell.app{grid-template-columns:232px minmax(0,1fr);grid-template-rows:auto 1fr}#top{grid-column:2}main{grid-column:2;padding-bottom:40px}
+ #nav{position:sticky;top:0;height:100dvh;grid-column:1;grid-row:1/3;display:flex;flex-direction:column;align-items:stretch;border-top:0;border-right:1px solid var(--line);padding:16px 12px;gap:4px;overflow:auto}
+ #nav button{display:flex;align-items:center;gap:12px;font-size:1rem;padding:8px 12px;min-height:46px;justify-items:start}#nav button[aria-current]{background:var(--card2)}
+ #nav .plus{width:auto;height:50px;border-radius:12px;margin:0 0 10px;box-shadow:none;justify-content:center;order:-1}#nav .plus::after{content:"New entry"}#nav .plus svg{width:22px;height:22px}.badge{position:static;margin-left:auto}#top [data-act=back]{visibility:hidden;width:4px}}
+@media(max-width:899px){#nav .wide{display:none}}
+
+/* pieces */
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:var(--gap);box-shadow:var(--shadow);margin-bottom:var(--gap)}
+.row{display:flex;align-items:center;gap:10px}.row>.g{flex:1;min-width:0}.wrap{flex-wrap:wrap}.between{justify-content:space-between}
+.sec{display:flex;align-items:baseline;justify-content:space-between;margin:22px 2px 8px}.sec h2{font-size:1.15rem}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:9px 16px;border-radius:calc(var(--r)*.8);font-weight:600;background:var(--card2);border:1px solid var(--line);position:relative;overflow:hidden;transition:transform .12s,filter .15s;text-decoration:none}
+.btn:active,.tile:active,.item:active{transform:scale(.975)}.btn:disabled{opacity:.5;cursor:default}
+.btn.p{background:var(--accent);color:var(--on-accent);border-color:transparent}.btn.d{color:var(--out)}.btn.full{width:100%}.btn.s{min-height:38px;padding:5px 11px;font-size:.92rem}
+.rip{position:absolute;border-radius:50%;background:currentColor;opacity:.25;transform:scale(0);animation:rip .5s ease-out forwards;pointer-events:none}
+label.f,div.f{display:block;margin-bottom:14px}label.f>span:first-child,div.f>span:first-child{display:block;font-weight:600;font-size:.92rem;margin-bottom:5px}label.f>span:first-child b,div.f>span:first-child b{color:var(--out)}
+input,select,textarea,.pick{width:100%;min-height:48px;border-radius:calc(var(--r)*.7);border:1.5px solid var(--line);background:var(--card);padding:10px 12px;font-size:max(1rem,16px)}
+textarea{min-height:84px;resize:vertical}input:focus,select:focus,textarea:focus{outline:0;border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 28%,transparent)}
+input[type=checkbox]{width:22px;height:22px;min-height:0;accent-color:var(--accent);flex:none;padding:0}input[type=color]{padding:4px;height:48px}input[type=range]{padding:0;border:0;background:none;accent-color:var(--accent);min-height:36px}
+.pick{display:flex;align-items:center;gap:8px;text-align:left}.pick .g{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pick.unset .g{color:var(--mute)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));column-gap:14px}
+.seg{display:flex;gap:4px;background:var(--card2);border:1px solid var(--line);border-radius:calc(var(--r)*.8);padding:4px}.seg button{flex:1;min-height:42px;border-radius:calc(var(--r)*.6);font-weight:600;font-size:.92rem;padding:4px 6px;color:var(--mute);transition:background-color .2s,color .2s}
+.seg button[aria-pressed=true]{background:var(--brand);color:var(--on-brand)}html.dark .seg button[aria-pressed=true]{background:var(--accent);color:var(--on-accent)}@media(max-width:380px){.seg button{font-size:.8rem;padding:4px 2px}}
+.list{background:var(--card);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;box-shadow:var(--shadow)}
+.item{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:11px 13px;border-bottom:1px solid var(--line);min-height:58px;transition:transform .12s}.item:last-child{border:0}
+.item .t{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.item .g{flex:1;min-width:0}.item .s{font-size:.86rem;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ic{width:40px;height:40px;border-radius:calc(var(--r)*.8);display:grid;place-items:center;flex:none;background:var(--card2)}
+.tag{display:inline-block;font-size:.76rem;font-weight:700;border-radius:6px;padding:1px 7px;background:color-mix(in srgb,var(--accent) 26%,var(--card));white-space:nowrap}.tag.bad{background:color-mix(in srgb,var(--out) 20%,var(--card))}.tag.ok{background:color-mix(in srgb,var(--in) 20%,var(--card))}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr));gap:10px}.tile{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px;text-align:left;display:grid;gap:8px;font-weight:600;align-content:start;transition:transform .12s;min-height:92px}.tile svg{width:26px;height:26px;color:var(--link)}
+.empty{padding:34px 18px;text-align:center;color:var(--mute)}.empty p{margin:6px auto 14px;max-width:38ch}
+.note{border-radius:calc(var(--r)*.8);padding:11px 13px;background:color-mix(in srgb,var(--accent) 16%,var(--card));margin-bottom:var(--gap)}
+
+/* passbook on the home page */
+.pass{background:var(--brand);color:var(--on-brand);border-radius:calc(var(--r)*1.4);padding:20px 18px 16px;position:relative;overflow:hidden;margin-bottom:var(--gap)}
+.pass .big{font:800 clamp(2rem,10vw,3rem)/1.1 var(--head);font-variant-numeric:tabular-nums}.pass .pot{position:absolute;right:-8px;bottom:-14px;width:128px;opacity:.95;pointer-events:none}
+.pass .io{display:flex;gap:22px;margin-top:14px;flex-wrap:wrap;padding-right:100px}.pass .io b{display:block;font-size:1.08rem}.pass .io span,.pass>span{opacity:.82;font-size:.88rem}
+.quick{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.quick .btn{flex-direction:column;gap:4px;padding:12px 4px;min-height:78px;background:var(--card)}.quick svg{width:26px;height:26px;color:var(--link)}
+
+/* tables scroll inside their own box */
+.tw{overflow-x:auto;border:1px solid var(--line);border-radius:var(--r);background:var(--card)}table{border-collapse:collapse;width:100%;font-size:.92rem}
+th{background:#21344b;background:var(--brand);color:var(--on-brand);font-weight:600;padding:9px 10px;text-align:left;white-space:nowrap}td{padding:9px 10px;border-top:1px solid var(--line);vertical-align:top}td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.tot td{font-weight:700;background:var(--card2)}tr.res td{font-weight:700}td .rm{max-width:260px;min-width:120px;overflow-wrap:anywhere}tr[data-act]{cursor:pointer}
+.tac{display:grid;grid-template-columns:1fr 1fr;gap:0;border:1px solid var(--line);border-radius:var(--r);overflow:hidden;background:var(--card)}.tac>div{display:flex;flex-direction:column;min-width:0}.tac>div+div{border-left:1px solid var(--line)}
+.tac h3{background:var(--brand);color:var(--on-brand);padding:9px 11px;font-size:1rem}.tac .l{display:flex;justify-content:space-between;gap:8px;padding:8px 11px;border-bottom:1px solid var(--line);text-align:left;width:100%}.tac .l.res{font-weight:700;color:var(--link)}.tac .l.tot{margin-top:auto;font-weight:700;background:var(--card2);border:0}
+.tac .grp{padding:9px 11px 2px;font-size:.8rem;font-weight:700;color:var(--mute)}@media(max-width:620px){.tac{grid-template-columns:1fr}.tac>div+div{border-left:0;border-top:1px solid var(--line)}}
+
+/* bottom sheet, toast, lock */
+#modal{position:fixed;inset:0;z-index:60;background:rgba(5,8,12,.55);display:flex;align-items:flex-end;justify-content:center;animation:fade .18s}#modal .sheet{background:var(--card);width:100%;max-width:560px;max-height:88dvh;overflow:auto;border-radius:calc(var(--r)*1.5) calc(var(--r)*1.5) 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom));animation:up .26s cubic-bezier(.2,.9,.3,1.1)}
+@media(min-width:700px){#modal{align-items:center}#modal .sheet{border-radius:calc(var(--r)*1.5)}}#modal h2{font-size:1.3rem;margin-bottom:10px}
+#toast{position:fixed;z-index:90;left:50%;top:calc(70px + env(safe-area-inset-top));transform:translate(-50%,-20px);background:#10151c;color:#fff;border-radius:12px;padding:11px 16px;opacity:0;pointer-events:none;transition:.25s;display:flex;gap:10px;align-items:center;max-width:min(92vw,480px);width:max-content;border:1px solid #39424e}#toast.on{opacity:1;transform:translate(-50%,0)}#toast.bad{background:#8f1d2a}
+#bar{position:fixed;top:0;left:0;height:3px;background:var(--accent);z-index:95;width:0;opacity:0}#bar.on{opacity:1;width:85%;transition:width 6s cubic-bezier(.1,.7,.2,1)}
+#lock{position:fixed;inset:0;z-index:80;background:var(--brand);color:var(--on-brand);display:grid;place-content:center;justify-items:center;gap:16px;padding:20px;text-align:center}
+.dots{display:flex;gap:16px;height:20px}.dots i{width:16px;height:16px;border-radius:50%;border:2px solid currentColor}.dots i.on{background:var(--accent);border-color:var(--accent);animation:pop .2s}.pad{display:grid;grid-template-columns:repeat(3,76px);gap:12px}.pad button{height:66px;border-radius:20px;font:700 1.6rem var(--head);background:rgba(255,255,255,.1)}.pad button:active{background:var(--accent);color:var(--on-accent)}
+#fx{position:fixed;inset:0;z-index:85;pointer-events:none}
+.bulk{position:sticky;bottom:calc(84px + env(safe-area-inset-bottom));z-index:10;background:var(--card);border:1.5px solid var(--accent);border-radius:var(--r);padding:10px;display:flex;gap:7px;align-items:center;box-shadow:0 8px 24px rgba(0,0,0,.18);margin-top:12px}@media(min-width:900px){.bulk{bottom:14px}}
+.ro .bulk,.ro input[type=checkbox]{display:none}.mic{width:104px;height:104px;border-radius:50%;background:var(--accent);color:var(--on-accent);display:grid;place-items:center;margin:14px auto;position:relative}.mic svg{width:46px;height:46px}.mic.on::before,.mic.on::after{content:"";position:absolute;inset:0;border-radius:50%;border:3px solid var(--accent);animation:ring 1.4s infinite}.mic.on::after{animation-delay:.7s}
+.themes{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px}.th{border-radius:var(--r);border:2px solid var(--line);overflow:hidden;font-weight:600;font-size:.88rem;padding:0 0 7px;background:var(--card)}.th i{display:block;height:46px;position:relative;margin-bottom:6px}.th i::after{content:"";position:absolute;right:9px;bottom:-9px;width:24px;height:24px;border-radius:50%;background:var(--a);border:3px solid var(--card)}.th[aria-pressed=true]{border-color:var(--accent)}
+
+/* login: one card on a soft background */
+.auth{display:grid;min-height:100dvh;place-items:center;padding:calc(20px + env(safe-area-inset-top)) 14px 24px;background:radial-gradient(70% 45% at 0 20%,color-mix(in srgb,var(--accent) 34%,transparent),transparent),radial-gradient(70% 45% at 100% 85%,color-mix(in srgb,var(--accent) 24%,transparent),transparent),var(--bg)}
+.auth .box{background:var(--card);border:1px solid var(--line);border-radius:26px;padding:24px 20px;width:100%;max-width:430px;box-shadow:0 18px 50px rgba(15,23,35,.12);animation:up .4s cubic-bezier(.2,.8,.3,1)}
+.auth .hero{display:flex;align-items:center;gap:14px;margin-bottom:18px}.auth .hero svg.pot{width:84px;flex:none}.auth .hero h1{font-size:1.6rem;font-weight:700}.auth h2{font-size:1.25rem;margin-bottom:12px}
+.link{color:var(--link);font-weight:600;padding:10px 4px;text-decoration:underline;text-underline-offset:3px}.auth .link{text-decoration:none;display:inline-flex;gap:6px;align-items:center;min-height:44px}
+.pw{position:relative}.pw .ib{position:absolute;right:2px;top:2px;color:var(--mute)}.pw input{padding-right:50px}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--mute);margin-right:6px}.dot.on{background:var(--in)}.dot.off{background:var(--out)}
+.face .lid{transform:scaleY(0);transform-origin:50% 0;transform-box:fill-box;transition:transform .2s}.shy .face .lid{transform:none}.face .hand{transform:translateY(34px);opacity:0;transition:.25s}.shy .face .hand{transform:none;opacity:1}
+.chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--card2);border-radius:20px;padding:6px 12px;font-weight:600;font-size:.88rem;min-height:36px}
+
+/* minimal look: colour is kept for actions only */
+html.min #top{background:var(--bg);color:var(--ink);border-bottom:1px solid var(--line)}html.min .pass{background:var(--card);color:var(--ink);border:1px solid var(--line)}html.min .pass .pot{width:92px;right:8px;bottom:6px}
+html.min th,html.min .tac h3{background:var(--card2);color:var(--ink)}html.min .tac h3{border-bottom:1px solid var(--line)}html.min .card,html.min .list{box-shadow:none}html.min .ic{background:none;width:30px;color:var(--mute)}html.min .ic.in{color:var(--in)}html.min .ic.out{color:var(--out)}
+html.min .seg button[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 0 0 1px var(--line),0 1px 3px rgba(0,0,0,.1)}html.min.dark .seg button[aria-pressed=true]{background:color-mix(in srgb,var(--accent) 45%,var(--card))}html.min #lock{background:var(--bg);color:var(--ink)}html.min .pad button{background:var(--card);border:1px solid var(--line)}html.min #nav .plus{box-shadow:none}
+/* view page and permission table */
+.dl{display:grid;grid-template-columns:minmax(104px,34%) 1fr;margin:0}.dl dt,.dl dd{margin:0;padding:10px 0;border-bottom:1px solid var(--line)}.dl dt{color:var(--mute)}.dl dd{font-weight:600;overflow-wrap:anywhere}.dl dt:last-of-type,.dl dd:last-of-type{border:0}
+.perm td{text-align:center;padding:6px 1px;vertical-align:middle}.perm td:first-child{text-align:left;padding-left:10px;font-weight:600;min-width:104px}.perm th{text-align:center;padding:8px 2px;font-size:.8rem}.perm th:first-child{text-align:left;padding-left:10px}.perm label{display:grid;place-items:center;min-height:40px}
+a.btn{color:var(--ink);text-decoration:none}.b2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.qr{background:#fff;border-radius:14px;padding:12px;width:min(100%,290px);margin:0 auto 12px}.qr svg{display:block;width:100%;height:auto}
+
+/* motion */
+@keyframes fade{from{opacity:0}}@keyframes up{from{transform:translateY(40px);opacity:0}}@keyframes pop{50%{transform:scale(1.25)}}@keyframes rip{to{transform:scale(1);opacity:0}}@keyframes ring{from{transform:scale(1);opacity:.8}to{transform:scale(1.7);opacity:0}}@keyframes shake{25%{transform:translateX(-9px)}50%{transform:translateX(8px)}75%{transform:translateX(-5px)}}@keyframes drop{0%{transform:translateY(-34px);opacity:0}25%{opacity:1}60%,100%{transform:translateY(26px);opacity:1}}@keyframes squash{0%,60%,100%{transform:none}70%{transform:scale(1.04,.95)}}
+main.enter>*{animation:up .3s backwards cubic-bezier(.2,.8,.3,1)}main.enter>*:nth-child(2){animation-delay:.04s}main.enter>*:nth-child(3){animation-delay:.08s}main.enter>*:nth-child(n+4){animation-delay:.12s}
+.shake{animation:shake .3s}.coin{animation:drop 2.6s infinite}.potb{animation:squash 2.6s infinite;transform-origin:50% 100%;transform-box:fill-box}
+html.still *,html.still *::before,html.still *::after{animation:none!important;transition:none!important}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<div id="bar"></div><canvas id="fx" aria-hidden="true"></canvas><div id="toast" role="status" aria-live="polite"></div>
+<script>
+'use strict';
+/* ===================== Reading voice, bills and bank files (no screen code here) ===================== */
+const MON = ['january','february','march','april','may','june','july','august','september','october','november','december'];
+const pad2 = n => ('0' + n).slice(-2);
+const isoOf = (y, m, d) => { y = +y; if (y < 100) y += 2000; const t = new Date(Date.UTC(y, m - 1, d)); return y > 1989 && y < 2101 && t.getUTCMonth() === m - 1 && t.getUTCDate() === +d ? t.toISOString().slice(0, 10) : ''; };
+const shiftDay = (iso, n) => new Date(Date.parse(iso + 'T00:00:00Z') + n * 864e5).toISOString().slice(0, 10);
+const monIdx = s => MON.findIndex(m => m.slice(0, 3) === String(s).slice(0, 3).toLowerCase());
+
+/* Hindi words in Devanagari -> the Latin words used below */
+const DEV = { 'पेट्रोल':'petrol','डीजल':'diesel','दूध':'milk','सब्जी':'sabzi','सब्ज़ी':'sabzi','किराना':'kirana','खाना':'khana','खाने':'khana','नाश्ता':'nashta','चाय':'chai','राशन':'ration','कैश':'cash','नकद':'cash','बैंक':'bank','सैलरी':'salary','वेतन':'salary','तनख्वाह':'salary',
+  'ब्याज':'interest','दवाई':'medicine','दवा':'medicine','डॉक्टर':'doctor','स्कूल':'school','फीस':'fees','किताब':'books','कपड़े':'kapde','जूते':'shoes','बिजली':'bijli','मोबाइल':'mobile','रिचार्ज':'recharge','फिल्म':'movie','परिवार':'family','घर':'ghar','पॉकेट':'pocket','मनी':'money','जेब':'jeb','खर्च':'kharch',
+  'इंडस':'indus','इंडसइंड':'indusind','आईसीआईसीआई':'icici','एचडीएफसी':'hdfc','एसबीआई':'sbi','आज':'aaj','कल':'kal','परसों':'parso','मिला':'mila','मिले':'mile','मिली':'mili','आया':'aaya','आए':'aaye','आई':'aayi','जमा':'jama','निकाला':'nikala','निकाले':'nikale','ट्रांसफर':'transfer','एटीएम':'atm','यूपीआई':'upi','रुपये':'rupees','रुपए':'rupees','रुपया':'rupees','रूपये':'rupees','रु':'rs','से':'se','में':'me','को':'ko','का':'ka','की':'ki','के':'ke',
+  'सौ':'sau','हजार':'hazar','हज़ार':'hazar','लाख':'lakh','करोड़':'crore','एक':'ek','दो':'do','तीन':'teen','चार':'char','पांच':'paanch','पाँच':'paanch','छह':'chhe','छः':'chhe','सात':'saat','आठ':'aath','नौ':'nau','दस':'das','बीस':'bees','तीस':'tees','चालीस':'chalis','पचास':'pachas','साठ':'saath','सत्तर':'sattar','अस्सी':'assi','नब्बे':'nabbe','ढाई':'dhai','डेढ़':'dedh','साढ़े':'sadhe',
+  'जनवरी':'january','फरवरी':'february','मार्च':'march','अप्रैल':'april','मई':'may','जून':'june','जुलाई':'july','अगस्त':'august','सितंबर':'september','अक्टूबर':'october','नवंबर':'november','दिसंबर':'december' };
+/* Any other Hindi word, such as a person's name, is spelled in Latin letters: सुनीता -> sunita */
+const CONS = { 'क':'k','ख':'kh','ग':'g','घ':'gh','ङ':'n','च':'ch','छ':'chh','ज':'j','झ':'jh','ञ':'n','ट':'t','ठ':'th','ड':'d','ढ':'dh','ण':'n','त':'t','थ':'th','द':'d','ध':'dh','न':'n','प':'p','फ':'f','ब':'b','भ':'bh','म':'m','य':'y','र':'r','ल':'l','ळ':'l','व':'v','श':'sh','ष':'sh','स':'s','ह':'h' };
+const VOW = { 'अ':'a','आ':'a','इ':'i','ई':'i','उ':'u','ऊ':'u','ऋ':'ri','ए':'e','ऐ':'ai','ओ':'o','औ':'au','ऑ':'o','ा':'a','ि':'i','ी':'i','ु':'u','ू':'u','ृ':'ri','े':'e','ै':'ai','ो':'o','ौ':'au','ॉ':'o','ं':'n','ँ':'n','ः':'h' };
+const spell = w => { w = w.replace(/\u093C/g, ''); let o = ''; for (let i = 0; i < w.length; i++) { const c = w[i], n = w[i + 1]; if (CONS[c]) o += CONS[c] + (n && (CONS[n] || n === 'ं' || n === 'ँ') ? 'a' : ''); else o += VOW[c] || ''; } return o; };
+const NUM = { ek:1,one:1,do:2,two:2,teen:3,three:3,char:4,chaar:4,four:4,paanch:5,panch:5,five:5,chhe:6,che:6,six:6,saat:7,seven:7,aath:8,eight:8,nau:9,nine:9,das:10,dus:10,ten:10,gyarah:11,eleven:11,barah:12,twelve:12,thirteen:13,fourteen:14,pandrah:15,fifteen:15,sixteen:16,seventeen:17,eighteen:18,nineteen:19,
+  bees:20,bis:20,twenty:20,pachis:25,pachees:25,tees:30,tis:30,thirty:30,chalis:40,chaalis:40,forty:40,pachas:50,pachaas:50,fifty:50,saath:60,sixty:60,sattar:70,seventy:70,pachattar:75,assi:80,eighty:80,nabbe:90,ninety:90,dhai:2.5,dedh:1.5 };
+const MUL = { sau:100,hundred:100,hazar:1e3,hazaar:1e3,hajar:1e3,hajaar:1e3,thousand:1e3,lakh:1e5,lac:1e5,lakhs:1e5,crore:1e7,karod:1e7 };
+const ALIAS = [
+  [/\b(petrol|diesel|fuel|cng|auto|taxi|cab|uber|ola|rapido|bus|train|metro|rickshaw|kiraya)\b/, /petrol|travel|transport|fuel|convey/i],
+  [/\b(khana|lunch|dinner|breakfast|nashta|chai|tea|coffee|milk|doodh|sabzi|vegetables?|fruits?|grocery|groceries|kirana|ration|food|restaurant|hotel|swiggy|zomato|zepto|blinkit|dmart|mart|cafe|bakery|sweets?)\b/, /food|grocer|kirana/i],
+  [/\b(mobile|recharge|wifi|internet|broadband|jio|airtel|vi)\b/, /mobile|internet|phone/i], [/\b(bijli|electricity|light bill|gas bill|water bill|torrent power|dgvcl)\b/, /electric|bill|utilit/i],
+  [/\b(medicine|dawai|dawa|doctor|hospital|medical|chemist|pharmacy|apollo)\b/, /medic|health/i], [/\b(school|fees|tuition|books?|college|stationery|copy)\b/, /educat|school/i],
+  [/\b(kapde|clothes|shoes|shopping|amazon|flipkart|myntra|meesho)\b/, /shopping|cloth/i], [/\b(movie|cinema|netflix|game|picnic|party)\b/, /entertain/i],
+  [/\b(salary|tankhwah|tankha)\b/, /salary/i], [/\b(byaj|interest)\b/, /interest/i], [/\b(pocket money|jeb kharch)\b/, /pocket/i], [/\b(ghar|family|mummy|papa|wife)\b/, /family|home|house/i], [/\b(charges?)\b/, /charge/i]
+];
+const BOOKS = ['Cash', 'Bank', 'Wallet', 'Credit Card'];
+const isBook = a => BOOKS.includes(a['ACCOUNT TYPE']);
+
+const Parse = {
+  latin(t) {
+    // Gujarati letters sit in the same order as Hindi ones, so they are moved across first.
+    t = String(t || '').normalize('NFC').replace(/[\u0A81-\u0AEF]/g, c => String.fromCharCode(c.charCodeAt(0) - 0x180)).replace(/[०-९]/g, d => '०१२३४५६७८९'.indexOf(d));
+    return t.replace(/[\u0900-\u0963\u0970-\u097F]+/g, w => DEV[w] || spell(w)).toLowerCase();
+  },
+  /** Biggest amount in the words, digits or both; a number next to "rupees" wins. */
+  amount(text) {
+    const w = Parse.latin(text).replace(/(\d),(?=\d)/g, '$1').replace(/₹|\brs\.?|\binr\b/g, ' rupees ').replace(/(\d)(k)\b/g, '$1 hazar').replace(/(\d)([a-z])/g, '$1 $2').replace(/\/-/g, ' ').split(/[^a-z0-9.\u0900-\u097F]+/).map(x => x.replace(/^\.+|\.+$/g, '')).filter(Boolean);
+    const found = []; let i = 0;
+    while (i < w.length) {
+      let total = 0, cur = null, sure = false, half = false, j = i, lastDigits = false;
+      for (; j < w.length; j++) {
+        const x = w[j];
+        if (x === 'sadhe' || x === 'saadhe') { half = true; continue; }
+        if (/^\d+(\.\d+)?$/.test(x)) { if (cur !== null) break; cur = +x; sure = lastDigits = true; }
+        else if (x in NUM) { if (cur === null) cur = NUM[x]; else if (!lastDigits && cur >= 20 && cur % 10 === 0 && NUM[x] < (cur % 100 === 0 ? 100 : 10)) cur += NUM[x]; else break; if (half) { cur += .5; half = false; } }
+        else if (x in MUL && (cur !== null || j === i)) { sure = true; lastDigits = false; if (MUL[x] === 100) cur = (cur === null ? 1 : cur) * 100; else { total += (cur === null ? 1 : cur) * MUL[x]; cur = null; } }
+        else if (x === 'and' && j > i && sure) continue;
+        else break;
+      }
+      if (j === i) { i++; continue; }
+      const v = Math.round((total + (cur || 0)) * 100) / 100;
+      if (sure && v > 0) found.push({ v, near: /^(rupees?|rupaye|rupay|rupiya)$/.test(w[j] || '') || /^(rupees?|rupaye)$/.test(w[i - 1] || '') });
+      i = j;
+    }
+    const near = found.filter(f => f.near), list = near.length ? near : found;
+    return list.length ? Math.max(...list.map(f => f.v)) : 0;
+  },
+  date(text, today) {
+    const t = Parse.latin(text); let m;
+    if ((m = /\b(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})\b/.exec(t))) return isoOf(m[1], m[2], m[3]);
+    if ((m = /\b(\d{1,2})\s?[-\/.]\s?(\d{1,2})\s?[-\/.]\s?(\d{4}|\d{2})\b/.exec(t))) return isoOf(m[3], m[2], m[1]);
+    const names = '(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*';
+    if ((m = new RegExp('\\b(\\d{1,2})(?:st|nd|rd|th)?[\\s\\-,.]*' + names + "[\\s\\-,.']*(\\d{4}|\\d{2}(?!\\d|:))?").exec(t)) && +m[1] <= 31) return Parse.near(m[3], monIdx(m[2]) + 1, m[1], today);
+    if ((m = new RegExp('\\b' + names + '\\s+(\\d{1,2})(?:st|nd|rd|th)?\\b(?:[\\s,]+(\\d{4}))?').exec(t)) && +m[2] <= 31) return Parse.near(m[3], monIdx(m[1]) + 1, m[2], today);
+    if (/\b(parso|day before yesterday)\b/.test(t)) return shiftDay(today, -2);
+    if (/\b(kal|yesterday)\b/.test(t)) return shiftDay(today, -1);
+    return '';
+  },
+  /** No year said: the latest such date that is not in the future. */
+  near(y, m, d, today) { if (y) return isoOf(y, m, d); const a = isoOf(today.slice(0, 4), m, d); return a > today ? isoOf(+today.slice(0, 4) - 1, m, d) : a; },
+
+  /** Accounts named in the text, in the order they are said. */
+  accounts(text, accounts) {
+    const t = ' ' + Parse.latin(text).replace(/[^a-z0-9\u0900-\u097F]+/g, ' ') + ' ', words = t.trim().split(' '), out = [];
+    accounts.forEach(a => {
+      const name = Parse.latin(a['ACCOUNT NAME']).replace(/[^a-z0-9\u0900-\u097F]+/g, ' ').trim(); let score = 0, pos = 1e9;
+      if (t.includes(' ' + name + ' ')) { score = 20 + name.length; pos = t.indexOf(' ' + name + ' '); }
+      else name.split(' ').filter(x => x.length > 2 && !/^(bank|and|the|account|expense|misc|received|\d+)$/.test(x)).forEach(x => {
+        const hit = words.find(y => y === x || (y.length > 3 && x.length > 3 && (y.startsWith(x) || x.startsWith(y))));
+        if (hit) { score += hit.length; pos = Math.min(pos, t.indexOf(' ' + hit)); }
+      });
+      if (score) out.push({ a, score, pos });
+    });
+    return out;
+  },
+  head(text, accounts, keywordsOnly) {
+    const heads = accounts.filter(a => !isBook(a) && a['ACCOUNT TYPE'] !== 'Opening Stock'), t = Parse.latin(text);
+    const best = keywordsOnly ? null : Parse.accounts(text, heads).sort((x, y) => y.score - x.score)[0];
+    if (best) return best.a;
+    for (const [re, target] of ALIAS) if (re.test(t)) { const a = heads.find(h => target.test(h['ACCOUNT NAME'])); if (a) return a; }
+    return null;
+  },
+  voice(text, accounts, today) {
+    accounts = accounts.filter(a => a.ACTIVE !== 'NO');
+    const t = Parse.latin(text), d = { REMARK: text.trim().replace(/^./, c => c.toUpperCase()), SOURCE: 'VOICE', DATE: Parse.date(text, today) || today };
+    const noDate = t.replace(/\b\d{1,4}\s?[-\/.]\s?\d{1,2}\s?[-\/.]\s?\d{1,4}\b/g, ' ').replace(/\b\d{1,2}(st|nd|rd|th)?\s+(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*/g, ' ').replace(/\b(january|february|march|april|may|june|july|august|september|october|november|december)\s+(20\d\d|\d{1,2}(st|nd|rd|th)?)\b/g, ' ');
+    d.AMT = Parse.amount(noDate);
+    const mm = new RegExp('\\b(' + MON.join('|') + ')\\s+(ka|ki|ke|mahina|mahine|month)\\b|\\bfor (' + MON.join('|') + ')\\b').exec(t);
+    if (mm) { const i = monIdx(mm[1] || mm[3]) + 1, y = +d.DATE.slice(0, 4), dm = +d.DATE.slice(5, 7); d.MONTH = (i - dm > 6 ? y - 1 : dm - i > 6 ? y + 1 : y) + '-' + pad2(i); }
+    const books = accounts.filter(isBook), said = Parse.accounts(text, books).sort((x, y) => y.score - x.score), first = type => books.find(b => b['ACCOUNT TYPE'] === type), cash = first('Cash');
+    let head = Parse.head(text, accounts); const named = said.filter(x => x.score > 2).slice(0, 2).sort((x, y) => x.pos - y.pos).map(x => x.a);
+    const bankish = /\b(upi|gpay|google pay|phonepe|paytm|bank|online|debit card|card|neft|imps|cheque)\b/.test(t), book = named[0] || (/\bcash\b/.test(t) ? cash : bankish ? first('Bank') : null);
+    const out = /\b(withdraw|withdrawal|withdrew|nikala|nikale|nikali|atm)\b/.test(t), put = /\b(deposit|deposited|jama)\b/.test(t), move = /\b(transfer|transferred|bheja)\b/.test(t);
+    const bank = named.find(b => b['ACCOUNT TYPE'] !== 'Cash') || first('Bank');
+    if (out && cash && bank) Object.assign(d, { MODE: 'CONTRA', BOOK_ID: bank.ID, HEAD_ID: cash.ID });
+    else if (move && named.length > 1) Object.assign(d, { MODE: 'CONTRA', BOOK_ID: named[0].ID, HEAD_ID: named[1].ID });
+    else if (put && !head && cash && bank) Object.assign(d, { MODE: 'CONTRA', BOOK_ID: cash.ID, HEAD_ID: bank.ID });
+    else {
+      const income = put || /\b(received|receive|income|credited|aaya|aayi|aaye|aya|ayi|aye|mila|mili|mile|kamaya|earned|got|salary)\b/.test(t) && !/\b(paid|diya|diye|de di)\b/.test(t);
+      d.MODE = income ? 'INCOME' : 'PAYMENT';
+      if (income && !head) head = accounts.find(a => /other income/i.test(a['ACCOUNT NAME'])) || null;
+      d.BOOK_ID = book ? book.ID : ''; d.HEAD_ID = head ? head.ID : '';
+    }
+    return d;
+  },
+  /** Text of a bill, UPI screenshot or receipt -> entry */
+  bill(text, accounts, today) {
+    accounts = accounts.filter(a => a.ACTIVE !== 'NO');
+    const lines = String(text).split(/\r?\n/).map(s => s.trim()).filter(Boolean), all = lines.join('\n'), d = { SOURCE: 'SCAN', MODE: 'PAYMENT' };
+    const money = s => (s.replace(/\b\d{1,2}[-\/.]\d{1,2}[-\/.]\d{2,4}\b|\b\d{1,2}:\d{2}(:\d{2})?\b|\d+(\.\d+)?\s?%/g, ' ').match(/\d{1,3}(?:,\d{2,3})+(?:\.\d{1,2})?|\d+(?:\.\d{1,2})?/g) || []).map(x => ({ v: +x.replace(/,/g, ''), dec: /\.\d/.test(x), len: x.replace(/\D/g, '').length })).filter(x => x.v > 0 && x.v < 1e8 && x.len <= 9);
+    const pick = re => { let best = 0; lines.forEach((l, i) => { if (!re.test(l) || /sub\s*-?total|total\s*(qty|items?|savings?|discount|tax|gst)|round/i.test(l)) return; let m = money(l); if (!m.length && lines[i + 1]) m = money(lines[i + 1]); if (m.length) best = Math.max(best, m[m.length - 1].v); }); return best; };
+    d.AMT = pick(/grand\s*total|net\s*(amount|amt|payable|total)|amount\s*(paid|payable|due)|total\s*(amount|amt|payable|due)|bill\s*amount/i) || pick(/\btotal\b/i);
+    if (!d.AMT) { const m = /(?:₹|\brs\.?|\binr)\s*([\d,]+(?:\.\d{1,2})?)/i.exec(all); if (m) d.AMT = +m[1].replace(/,/g, ''); }
+    if (!d.AMT) d.AMT = Math.max(0, ...lines.flatMap(money).filter(x => x.dec).map(x => x.v));
+    d.DATE = lines.map(l => Parse.date(l, today)).find(x => x && x <= today && x > shiftDay(today, -1100)) || today;
+    const ref = /(?:utr|upi\s*(?:transaction|ref(?:erence)?|txn)?\s*(?:id|no\.?|number)?|transaction\s*id|txn\s*id|rrn)\s*[:.\-#]*\s*([A-Z0-9]{8,35})/i.exec(all); d.REF = ref ? ref[1] : '';
+    const to = /(?:paid\s*to|sent\s*to|payment\s*to|^to\b)\s*[:\-]?\s*\n?\s*([^\n]{3,60})/im.exec(all), from = /(?:received\s*from|credited\s*(?:by|from)|^from\b)\s*[:\-]?\s*\n?\s*([^\n]{3,60})/im.exec(all);
+    if (/received\s*from|credited\s*to\s*your|money\s*received/i.test(all) && !/paid\s*to/i.test(all)) d.MODE = 'INCOME';
+    const name = d.MODE === 'INCOME' ? from && from[1] : to ? to[1] : lines.find(l => /[A-Za-z]{3}/.test(l) && !/invoice|receipt|bill|gst|tax|date|payment|success|completed/i.test(l));
+    d.REMARK = (name || 'Scanned bill').trim().slice(0, 80);
+    const head = Parse.head(d.REMARK, accounts) || (d.MODE === 'PAYMENT' ? Parse.head(lines.join(' '), accounts, true) : null); d.HEAD_ID = head ? head.ID : '';
+    const book = accounts.find(a => a['ACCOUNT TYPE'] === (/upi|phonepe|google pay|gpay|paytm|debit|utr|card/i.test(all) ? 'Bank' : 'Cash')); d.BOOK_ID = book ? book.ID : '';
+    return d;
+  },
+
+  /* ---- bank statement ---- */
+  num(v) {
+    if (typeof v === 'number') return v;
+    const s = String(v === null || v === undefined ? '' : v).trim(); if (!s) return 0;
+    const m = /\d[\d,]*(\.\d+)?|\.\d+/.exec(s); if (!m) return 0; const n = parseFloat(m[0].replace(/,/g, ''));
+    return /^\(.*\)$|^-|-$/.test(s) || /\bdr\.?$/i.test(s) ? -n : n;
+  },
+  cellDate(v) {
+    if (typeof v === 'number') return v > 32000 && v < 74000 ? new Date(Math.round((Math.floor(v) - 25569) * 864e5)).toISOString().slice(0, 10) : '';
+    const s = String(v || '').trim(); return /^\d/.test(s) && s.length < 32 ? Parse.date(s, '2100-12-31') : '';
+  },
+  COLS: [
+    ['date', 'Date', /^(txn|tran|transaction|trans)\.?\s*date|^date\b/i, /date/i], ['narration', 'Narration / Remark', /narration|description|particular|remark/i, /details/i],
+    ['withdrawal', 'Withdrawal (DR)', /withdraw|debit|^dr\.?$|paid\s*out/i], ['deposit', 'Deposit (CR)', /deposit|credit|^cr\.?$|paid\s*in/i],
+    ['amount', 'Amount (one column)', /^(txn|transaction)?\s*(amount|amt)\b/i], ['type', 'DR / CR column', /^(dr\s*\/?\s*cr|cr\s*\/?\s*dr|type|transaction\s*type)\b/i],
+    ['ref', 'Reference', /ref|cheque|chq|utr|instrument/i], ['balance', 'Balance', /balance|run\s*bal/i], ['head', 'Head (optional)', /^(head|account\s*name|category)$/i]
+  ],
+  headerRow(rows) {
+    let best = -1, score = 1;
+    rows.slice(0, 60).forEach((r, i) => {
+      const c = (r || []).map(x => String(x || '').trim()), has = re => c.some(x => x.length < 45 && re.test(x));
+      const n = (has(/date/i) ? 2 : 0) + (has(/withdraw|debit|^dr\.?$|amount/i) ? 2 : 0) + (has(/deposit|credit|^cr\.?$/i) ? 1 : 0) + (has(/narration|description|particular|remark/i) ? 1 : 0) + (has(/balance/i) ? 1 : 0);
+      if (has(/date/i) && n > score && n >= 4) { best = i; score = n; }
+    });
+    return best;
+  },
+  guess(header) {
+    const used = {}, map = {};
+    Parse.COLS.forEach(([k, , ...res]) => { map[k] = -1; for (const re of res) { const i = header.findIndex((x, j) => !used[j] && re.test(String(x || '').trim())); if (i >= 0) { map[k] = i; used[i] = 1; break; } } });
+    return map;
+  },
+  lines(rows, at, map) {
+    const out = [], g = (r, k) => (map[k] >= 0 ? r[map[k]] : ''), clean = s => String(s === null || s === undefined ? '' : s).replace(/\s+/g, ' ').trim();
+    rows.slice(at + 1).forEach(r => {
+      r = r || []; const date = Parse.cellDate(g(r, 'date')), text = clean(g(r, 'narration'));
+      let w = Math.abs(Parse.num(g(r, 'withdrawal'))), dep = Math.abs(Parse.num(g(r, 'deposit')));
+      if (!w && !dep && map.amount >= 0) { const a = Parse.num(g(r, 'amount')), ty = clean(g(r, 'type')); if (a < 0 || /^(dr|debit|d\b|withdraw)/i.test(ty)) w = Math.abs(a); else dep = a; }
+      if (!date) { if (!w && !dep && text && out.length && !/total|balance|statement|page|generated|\*{3}/i.test(text)) out[out.length - 1].narration += ' ' + text; return; }
+      if (/^(opening|closing)\s*balance|sub\s*total/i.test(text) || (w > 0) === (dep > 0)) return;
+      out.push({ date, narration: text, ref: clean(g(r, 'ref')).replace(/^-$/, ''), withdrawal: Math.round(w * 100) / 100, deposit: Math.round(dep * 100) / 100, balance: clean(g(r, 'balance')), head: clean(g(r, 'head')) });
+    });
+    return out;
+  }
+};
+
+/* ===================== Icons, theme, sound, vibration, effects ===================== */
+const ICON = {
+  home: '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>', list: '<path d="M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2zM9 8h6M9 12h6"/>', plus: '<path d="M12 5v14M5 12h14"/>', check: '<path d="M4 12.5l5 5L20 6.5"/>',
+  tick2: '<rect x="3" y="3" width="18" height="18" rx="4"/><path d="M8 12.5l3 3 5.5-6"/>', more: '<rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><circle cx="16.8" cy="16.8" r="3.3"/>',
+  back: '<path d="M20 12H4M10 6l-6 6 6 6"/>', mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>', scan: '<path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M4 12h16"/>',
+  book: '<path d="M5 4h12a2 2 0 0 1 2 2v14H7a2 2 0 0 1-2-2zM5 17h14M9 4v13"/>', chart: '<path d="M4 20h16M7 16v-5M12 16V6M17 16v-8"/>', scale: '<path d="M12 4v16M7 20h10M5 7h14M5 7l-2.5 6a3 3 0 0 0 5 0zM19 7l-2.5 6a3 3 0 0 0 5 0z"/>', bank: '<path d="M3 9l9-5 9 5zM5 9v8M10 9v8M14 9v8M19 9v8M3 20h18"/>',
+  pot: '<path d="M7 7c-3 2-4 4.500-4 7 0 4 3 6 9 6s9-2 9-6c0-2.500-1-5-4-7zM8 7V5h8v2M10 11h4"/>', users: '<circle cx="9" cy="8" r="3.5"/><path d="M2.500 20c.5-4 3-6 6.500-6s6 2 6.500 6M16 5a3.500 3.500 0 0 1 0 6.500M18 14.500c2 .8 3.200 2.600 3.500 5.500"/>', key: '<circle cx="8" cy="15" r="4.500"/><path d="M11.500 11.500L20 3M16 7l3 3"/>',
+  lock: '<rect x="5" y="10" width="14" height="11" rx="2.500"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14.500v2"/>', brush: '<path d="M12 3a9 9 0 0 0 0 18c1.500 0 2-1 1.600-2.200-.5-1.500.3-2.800 2-2.800H18a3 3 0 0 0 3-3c0-5.500-4-10-9-10z"/><circle cx="7.500" cy="11.500" r=".9"/><circle cx="10.500" cy="7.500" r=".9"/><circle cx="15.500" cy="8" r=".9"/>', gear: '<circle cx="12" cy="12" r="3.200"/><path d="M12 2.500v3M12 18.500v3M2.500 12h3M18.500 12h3M5.300 5.300l2.100 2.100M16.600 16.600l2.100 2.100M5.300 18.700l2.100-2.100M16.600 7.400l2.100-2.100"/>',
+  up: '<path d="M12 16V4M7 9l5-5 5 5M4 20h16"/>', down: '<path d="M12 4v12M7 11l5 5 5-5M4 20h16"/>', out: '<path d="M7 17L17 7M9 7h8v8"/>', in: '<path d="M17 7L7 17M15 17H7V9"/>', swap: '<path d="M4 8h15M15 4l4 4-4 4M20 16H5M9 12l-4 4 4 4"/>', pen: '<path d="M4 20l1-5L16 4l4 4L9 19z"/>', bin: '<path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14M10 11v6M14 11v6"/>',
+  cam: '<path d="M4 7h4l2-3h4l2 3h4v13H4z"/><circle cx="12" cy="13" r="3.500"/>', file: '<path d="M6 3h8l5 5v13H6zM14 3v5h5M9 13h6M9 17h6"/>', find: '<circle cx="11" cy="11" r="6.500"/><path d="M16 16l5 5"/>', eye: '<path d="M2 12s3.500-6.500 10-6.500S22 12 22 12s-3.500 6.500-10 6.500S2 12 2 12z"/><circle cx="12" cy="12" r="2.800"/>', exit: '<path d="M10 4H5v16h5M15 8l4 4-4 4M19 12H9"/>', caret: '<path d="M6 9l6 6 6-6"/>', x: '<path d="M6 6l12 12M18 6L6 18"/>', cloud: '<path d="M7 19a4.500 4.500 0 0 1-.6-8.960A6 6 0 0 1 18 9.500a4.800 4.800 0 0 1-.5 9.500z"/>', save: '<path d="M7 18a4 4 0 0 1-.5-7.970A6 6 0 0 1 18 9.500a4.500 4.500 0 0 1 1 8.200M12 12v8M9 17l3 3 3-3"/>', qr: '<path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2M20 14v2M14 20h2M18 18h2v2"/>', link: '<path d="M10 14a4 4 0 0 0 6 .5l3-3a4 4 0 0 0-5.700-5.700l-1 1M14 10a4 4 0 0 0-6-.5l-3 3a4 4 0 0 0 5.700 5.700l1-1"/>', copy: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>', sync: '<path d="M20 11a8 8 0 0 0-14.500-4L4 9M4 4v5h5M4 13a8 8 0 0 0 14.500 4L20 15M20 20v-5h-5"/>', finger: '<path d="M6 10a6 6 0 0 1 12 0v2c0 3-.5 5-1.500 7M9 20c1-2 1.500-4.500 1.500-8a1.500 1.500 0 0 1 3 0c0 3.500-.3 6-1.200 8.500M6 13c0 2-.3 3.500-1 5"/>', moon: '<path d="M20 14A8.500 8.500 0 0 1 10 4a8.500 8.500 0 1 0 10 10z"/>'
+};
+const ic = n => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${ICON[n] || ''}</svg>`;
+/* The gullak: a clay money pot. A coin drops in on the login page, and when an entry is saved. */
+const POT = (anim) => `<svg viewBox="0 0 140 140" aria-hidden="true"><g class="${anim ? 'potb' : ''}"><path d="M70 40c-34 0-52 22-52 46 0 26 20 42 52 42s52-16 52-42c0-24-18-46-52-46z" fill="#c4683a"/><path d="M70 40c-34 0-52 22-52 46 0 3 0 6 1 8 14 8 32 12 51 12s37-4 51-12c1-2 1-5 1-8 0-24-18-46-52-46z" fill="#d97b48"/><path d="M21 76c14 7 31 10 49 10s35-3 49-10" stroke="#fff3dd" stroke-width="3" stroke-dasharray="1 8" stroke-linecap="round" fill="none"/><path d="M24 98c13 6 29 9 46 9s33-3 46-9" stroke="#fff3dd" stroke-width="2.500" fill="none" opacity=".8"/></g><g class="${anim ? 'coin' : ''}"><circle cx="70" cy="28" r="14" fill="#f5b83d"/><circle cx="70" cy="28" r="10.500" fill="none" stroke="#b97a10" stroke-width="1.600"/><path d="M65.500 23h9M65.500 26.500h9M66 23c7 0 7 6.500 0 6.500l6 5" stroke="#7a4d05" stroke-width="1.800" fill="none" stroke-linecap="round"/></g><g class="${anim ? 'potb' : ''}"><ellipse cx="70" cy="46" rx="27" ry="7.500" fill="#a9532a"/><path d="M43 46c0 12 54 12 54 0 0 5 1 9 3 11-16 7-44 7-60 0 2-2 3-6 3-11z" fill="#d97b48"/><rect x="57" y="44" width="26" height="4" rx="2" fill="#4a1f0c"/></g></svg>`;
+
+/* On the login page the gullak has a face and covers its eyes while a password is typed. */
+const FACE = () => POT(false).replace('<svg ', '<svg class="pot face" ').replace('</svg>', '<g><circle cx="53" cy="93" r="8.500" fill="#fff"/><circle cx="87" cy="93" r="8.500" fill="#fff"/><circle cx="54" cy="94" r="4" fill="#2b1509"/><circle cx="86" cy="94" r="4" fill="#2b1509"/><path class="lid" d="M43 83h20v20H43zM77 83h20v20H77z" fill="#d97b48"/><path d="M61 109q9 8 18 0" stroke="#4a1f0c" stroke-width="3" fill="none" stroke-linecap="round"/><g class="hand" fill="#b85d31" stroke="#8f4420" stroke-width="1.500"><ellipse cx="52" cy="94" rx="13" ry="11"/><ellipse cx="88" cy="94" rx="13" ry="11"/></g></g></svg>');
+
+const THEMES = { Minimal: ['#334155', '#2563eb'], Passbook: ['#21344b', '#f5a524'], 'Bahi Khata': ['#7a1626', '#e9b949'], Gullak: ['#6b3a22', '#f08a4b'], Peacock: ['#0b4f5c', '#22bfae'], Neem: ['#1f4a33', '#a3d13f'], Jamun: ['#45204f', '#f08cc4'], Monsoon: ['#23406e', '#63b0f4'], Graphite: ['#2a2d33', '#d7dbe2'] };
+const UI0 = { theme: 'Minimal', look: 'minimal', brand: '#334155', accent: '#2563eb', mode: 'auto', pattern: 'none', radius: 14, size: 16, motion: true, coins: true, sound: true, volume: 50, pack: 'Coins', haptic: true };
+const store = { get(k) { try { return localStorage.getItem('pm.' + k); } catch (e) { return null; } }, set(k, v) { try { v === null ? localStorage.removeItem('pm.' + k) : localStorage.setItem('pm.' + k, v); } catch (e) { /* private mode */ } } };
+const parseJ = (s, d) => { try { return JSON.parse(s) || d; } catch (e) { return d; } };
+const hexOk = c => /^#[0-9a-f]{6}$/i.test(c);
+const lum = c => { const v = [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16) / 255).map(x => x <= .04045 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4); return .2126 * v[0] + .7152 * v[1] + .0722 * v[2]; };
+const mix = (a, b, k) => '#' + [1, 3, 5].map(i => Math.round(parseInt(a.slice(i, i + 2), 16) * k + parseInt(b.slice(i, i + 2), 16) * (1 - k)).toString(16).padStart(2, '0')).join('');
+const textOn = c => lum(c) > .2 ? '#14110a' : '#ffffff';
+/** Settings may come from the sheet, so every value is checked before it reaches the page. */
+function cleanUi(u) {
+  const o = Object.assign({}, UI0, u || {}), num = (v, a, b, d) => (isFinite(+v) ? Math.min(b, Math.max(a, +v)) : d), one = (v, l) => (l.includes(v) ? v : l[0]);
+  return { theme: String(o.theme).slice(0, 20), look: one(o.look, ['minimal', 'bold']), brand: hexOk(o.brand) ? o.brand : UI0.brand, accent: hexOk(o.accent) ? o.accent : UI0.accent, mode: one(o.mode, ['auto', 'light', 'dark', 'black']), pattern: one(o.pattern, ['none', 'dots', 'rule', 'glow']),
+    radius: num(o.radius, 0, 26, 14), size: num(o.size, 14, 20, 16), motion: !!o.motion, coins: !!o.coins, sound: !!o.sound, volume: num(o.volume, 0, 100, 50), pack: one(o.pack, ['Coins', 'Soft', 'Arcade']), haptic: !!o.haptic };
+}
+let UI = cleanUi(parseJ(store.get('ui'), null));
+const darkMq = matchMedia('(prefers-color-scheme: dark)');
+function applyUi() {
+  const e = document.documentElement, dark = UI.mode === 'dark' || UI.mode === 'black' || (UI.mode === 'auto' && darkMq.matches);
+  e.className = [UI.look === 'minimal' && 'min', dark && 'dark', UI.mode === 'black' && 'black', UI.pattern !== 'none' && 'pat-' + UI.pattern, !UI.motion && 'still'].filter(Boolean).join(' ');
+  const s = { '--brand': UI.brand, '--accent': UI.accent, '--on-accent': textOn(UI.accent), '--on-brand': textOn(UI.brand), '--r': UI.radius + 'px', '--fs': UI.size + 'px' };
+  Object.keys(s).forEach(k => e.style.setProperty(k, s[k]));
+  if (window.AndroidBridge && AndroidBridge.setStatusBar) { const bar = UI.look === 'bold' ? UI.brand : UI.mode === 'black' ? '#000000' : dark ? mix(UI.brand, '#0a0c0f', .26) : mix(UI.brand, '#ffffff', .06); AndroidBridge.setStatusBar(bar, textOn(bar) === '#ffffff'); }
+}
+darkMq.addEventListener && darkMq.addEventListener('change', applyUi);
+applyUi();
+
+/* Sounds are made with the Web Audio API, so there are no files to load. [frequency, start, length] */
+const TUNES = { tap: [[620, 0, .04]], ok: [[1318, 0, .09], [1976, .08, .28]], approve: [[784, 0, .1], [988, .08, .1], [1318, .16, .26]], bad: [[220, 0, .14], [165, .13, .22]], del: [[392, 0, .08], [262, .07, .16]], listen: [[660, 0, .08], [880, .08, .12]], unlock: [[523, 0, .07], [784, .07, .16]], pin: [[880, 0, .035]] };
+const PACK = { Coins: ['triangle', 1], Soft: ['sine', .5], Arcade: ['square', 1] };
+const BUZZ = { tap: [8], ok: [14, 40, 26], approve: [12, 30, 12, 30, 34], bad: [45, 60, 45], del: [30], listen: [20], unlock: [14], pin: [10] };
+let audio = null;
+function fx(name) {
+  if (UI.haptic) { const b = BUZZ[name]; try { if (window.AndroidBridge && AndroidBridge.vibrate) AndroidBridge.vibrate(b.join(',')); else if (navigator.vibrate) navigator.vibrate(b); } catch (e) { /* not supported */ } }
+  if (!UI.sound || !UI.volume) return;
+  try {
+    audio = audio || new (window.AudioContext || window.webkitAudioContext)(); if (audio.state === 'suspended') audio.resume();
+    const [type, mul] = PACK[UI.pack];
+    TUNES[name].forEach(([f, at, len]) => {
+      const t = audio.currentTime + at, o = audio.createOscillator(), g = audio.createGain(); o.type = type; o.frequency.value = f * mul;
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(UI.volume / 100 * (type === 'square' ? .06 : .2), t + .006); g.gain.exponentialRampToValueAtTime(.0001, t + len);
+      o.connect(g).connect(audio.destination); o.start(t); o.stop(t + len + .02);
+    });
+  } catch (e) { /* no audio */ }
+}
+const calm = () => !UI.motion || matchMedia('(prefers-reduced-motion: reduce)').matches;
+function coins(n) {
+  if (!UI.coins || calm()) return;
+  const c = document.getElementById('fx'), x = c.getContext('2d'), k = Math.min(2, devicePixelRatio || 1); c.width = innerWidth * k; c.height = innerHeight * k; c.style.width = innerWidth + 'px'; c.style.height = innerHeight + 'px';
+  const ps = Array.from({ length: n || 26 }, () => ({ x: innerWidth / 2 + (Math.random() - .5) * 90, y: innerHeight * .62, vx: (Math.random() - .5) * 11, vy: -9 - Math.random() * 9, a: Math.random() * 6, r: 7 + Math.random() * 6 })); let f = 0;
+  (function step() {
+    x.setTransform(k, 0, 0, k, 0, 0); x.clearRect(0, 0, innerWidth, innerHeight);
+    ps.forEach(p => { p.x += p.vx; p.y += p.vy; p.vy += .5; p.a += .22; x.save(); x.translate(p.x, p.y); x.scale(Math.abs(Math.cos(p.a)) * .9 + .1, 1); x.beginPath(); x.arc(0, 0, p.r, 0, 7); x.fillStyle = '#f5b83d'; x.fill(); x.lineWidth = 1.5; x.strokeStyle = '#b97a10'; x.stroke(); x.restore(); });
+    if (++f < 85) requestAnimationFrame(step); else x.clearRect(0, 0, innerWidth, innerHeight);
+  })();
+}
+
+/* ===================== Helpers ===================== */
+const $ = (s, e) => (e || document).querySelector(s), $$ = (s, e) => Array.from((e || document).querySelectorAll(s));
+const esc = v => String(v === null || v === undefined ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const nf = new Intl.NumberFormat('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }), money = n => nf.format(Math.abs(n) < .005 ? 0 : n), rs = n => (n < -.004 ? '-' : '') + '₹' + money(Math.abs(n));
+const dmy = i => (i ? i.split('-').reverse().join('/') : ''), monthLabel = ym => { const m = MON[+ym.slice(5, 7) - 1]; return m[0].toUpperCase() + m.slice(1) + ' ' + ym.slice(0, 4); };
+const monthYm = s => { const m = /^(\w+) (\d{4})$/.exec(s || ''); return m ? m[2] + '-' + pad2(monIdx(m[1]) + 1) : ''; };
+const uuid = () => (crypto.randomUUID ? crypto.randomUUID() : Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join(''));
+const fyFrom = d => (+d.slice(5, 7) >= 4 ? +d.slice(0, 4) : +d.slice(0, 4) - 1) + '-04-01';
+let toastT;
+function toast(msg, bad) { const t = $('#toast'); t.innerHTML = ic(bad ? 'x' : 'check') + '<span>' + esc(msg) + '</span>'; t.className = 'on' + (bad ? ' bad' : ''); clearTimeout(toastT); toastT = setTimeout(() => (t.className = ''), bad ? 6000 : 2800); if (bad) fx('bad'); }
+
+let S = { token: store.get('token') || '', user: null, accounts: [], settings: {}, today: new Date().toLocaleDateString('en-CA') };
+const urlOk = u => /^https:\/\/script\.google\.com\/(a\/macros\/[\w.-]+|macros)\/s\/[\w-]+\/exec$/.test(u) || /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?\//.test(u);
+const server = () => store.get('url') || (window.AndroidBridge && AndroidBridge.getDefaultServer ? AndroidBridge.getDefaultServer() : '') || '';
+let busyN = 0;
+const busy = d => { busyN += d; $('#bar').classList.toggle('on', busyN > 0); };
+let cloudOn = null, cloudAt = '';
+function setCloud(on) { cloudOn = on; if (on) cloudAt = new Date().toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }); $$('[data-cloud]').forEach(d => (d.className = 'dot ' + (on ? 'on' : 'off'))); const t = $('#cs'); if (t) t.textContent = on ? 'Cloud connected' : 'Cloud not connected'; }
+async function call(action, payload) {
+  busy(1);
+  try {
+    let text;
+    if (!urlOk(server())) throw new Error('Connect your Cloud Account first');
+    let r; try { r = await fetch(server(), { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ key: store.get('key') || '', action, token: S.token, payload: payload || {} }) }); text = await r.text(); } catch (e) { setCloud(false); throw new Error('No connection. Check the internet and try again.'); }
+    let j; try { j = JSON.parse(text); } catch (e) { setCloud(false); throw new Error('The Cloud Account did not answer correctly. Check the cloud link.'); }
+    setCloud(true);
+    if (!j.ok) { if (j.code === 'AUTH' && S.user) { signedOut(); } if (j.code === 'KEY' && !$('#cloudBox')) { S.user = null; page = ''; closeModal(); auth('cloud'); } throw new Error(j.error || 'Something went wrong'); }
+    return j.data;
+  } finally { busy(-1); }
+}
+const VERSION = '2.2';
+/** Device code and QR code hold the cloud link and the API key, so a phone connects without typing. */
+const Device = {
+  make: (url, key) => 'PMC1.' + btoa(JSON.stringify([url, key])).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''),
+  read(t) { const m = /PMC1\.([\w-]+)/.exec(t || ''); let a; try { a = JSON.parse(atob(m[1].replace(/-/g, '+').replace(/_/g, '/'))); } catch (e) { throw new Error('This is not a Pocket Money device code'); } if (!Array.isArray(a) || !urlOk(a[0]) || !KEY_OK.test(a[1])) throw new Error('This is not a Pocket Money device code'); return a; },
+  async save(url, key) { const old = [store.get('url'), store.get('key')]; store.set('url', url); store.set('key', key || null); try { return await call('appInfo'); } catch (e) { store.set('url', old[0]); store.set('key', old[1]); throw e; } }
+};
+const KEY_OK = /^pm_[0-9a-f]{48}$/;
+const libs = {};
+/** Loads a library once. The integrity code makes the browser refuse a changed file. */
+const lib = (name, src, integrity) => libs[name] || (libs[name] = new Promise((ok, no) => { if (window[name]) return ok(window[name]); const e = document.createElement('script'); e.src = src; e.crossOrigin = 'anonymous'; e.integrity = integrity; e.onload = () => ok(window[name]); e.onerror = () => { delete libs[name]; no(new Error('Could not load the QR tool. Check the internet, or use the device code.')); }; document.head.append(e); }));
+async function showQr(code) {
+  const Q = await lib('qrcode', 'https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js', 'sha384-8FWZA6BGMXhsfO+BLtrJK0We6gg5o1JyO8xQm6peWDEUs17ACA5ziE/NIAkl9z2k'), q = Q(0, 'L'); q.addData(code); q.make();
+  return modal(`<h2>${ic('qr')} Cloud QR code</h2><p class="mute">On the phone open Pocket Money, tap Cloud Account, then Scan QR code. Show it only to your own users.</p><div class="qr">${q.createSvgTag({ cellSize: 4, margin: 4, scalable: true })}</div><button class="btn full" data-close>Close</button>`);
+}
+async function readQr(file) {
+  const im = await createImageBitmap(file), k = Math.min(1, 1400 / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); const x = c.getContext('2d'); x.drawImage(im, 0, 0, c.width, c.height);
+  if (window.BarcodeDetector) { try { const f = await new BarcodeDetector({ formats: ['qr_code'] }).detect(c); if (f[0]) return f[0].rawValue; } catch (e) { /* use the library below */ } }
+  const J = await lib('jsQR', 'https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js', 'sha384-b5Ya4Bq3qCyz39m2ISh+4DxjAIljdeFwK/BsXLuj9gugaNwAcj/ia15fxNZL9Nlx'), r = J(x.getImageData(0, 0, c.width, c.height).data, c.width, c.height);
+  if (!r) throw new Error('No QR code found in the photo. Hold the phone closer and try again.'); return r.data;
+}
+/** Random key: 48 hex characters from the device's secure generator */
+const newKey = () => 'pm_' + Array.from(crypto.getRandomValues(new Uint8Array(24)), b => b.toString(16).padStart(2, '0')).join('');
+async function copyText(el) { try { await navigator.clipboard.writeText(el.value); } catch (e) { const t = el.type; if (t === 'password') el.type = 'text'; el.select(); document.execCommand('copy'); if (t === 'password') el.type = t; } fx('ok'); toast('Copied'); }
+/** Runs a button's work once: blocks double taps and shows any error. */
+async function run(btn, fn) { if (btn && btn.disabled) return; if (btn) btn.disabled = true; try { return await fn(); } catch (e) { toast(e.message, true); } finally { if (btn) btn.disabled = false; } }
+
+let closeModal = () => {};
+function modal(html) {
+  closeModal(); const m = document.createElement('div'), prev = document.activeElement; m.id = 'modal'; m.innerHTML = '<div class="sheet" role="dialog" aria-modal="true" tabindex="-1">' + html + '</div>'; document.body.append(m); $('.sheet', m).focus({ preventScroll: true });
+  return new Promise(done => { closeModal = v => { closeModal = () => {}; m.remove(); if (prev && prev.isConnected) prev.focus({ preventScroll: true }); done(v); }; m.addEventListener('click', e => { if (e.target === m) closeModal(); }); });
+}
+const ask = (title, text, yes, danger) => { const p = modal(`<h2>${esc(title)}</h2><p>${esc(text)}</p><div class="row"><button class="btn g" data-close>Cancel</button><button class="btn g ${danger ? 'd' : 'p'}" data-yes>${esc(yes)}</button></div>`); $('#modal [data-yes]').onclick = () => closeModal(true); return p; };
+const acc = id => S.accounts.find(a => a.ID === id), accName = id => (acc(id) || {})['ACCOUNT NAME'] || '', active = () => S.accounts.filter(a => a.ACTIVE !== 'NO');
+const heads = a => !isBook(a) && a['ACCOUNT TYPE'] !== 'Opening Stock';
+/** Searchable account chooser */
+function choose(title, list, create) {
+  const p = modal(`<h2>${esc(title)}</h2><input type="search" placeholder="Search" aria-label="Search ledgers">${create ? `<button class="btn full" id="cn" style="margin-top:10px">${ic('plus')}Create new ledger</button>` : ''}<div id="cl" style="margin-top:10px"></div>`), draw = q => {
+    const l = list.filter(a => a['ACCOUNT NAME'].toLowerCase().includes(q)).sort((a, b) => (a['ACCOUNT NAME'] < b['ACCOUNT NAME'] ? -1 : 1));
+    $('#cl').innerHTML = l.length ? '<div class="list">' + l.map(a => `<button class="item" data-id="${esc(a.ID)}"><span class="g"><span class="t" style="display:block">${esc(a['ACCOUNT NAME'])}</span><span class="s">${esc(a['ACCOUNT TYPE'])}</span></span></button>`).join('') + '</div>' : '<p class="empty">No ledger found.</p>'; };
+  draw(''); if (create) $('#cn').onclick = () => closeModal('+' + $('#modal input').value.trim()); $('#modal input').oninput = e => draw(e.target.value.trim().toLowerCase()); $('#cl').onclick = e => { const b = e.target.closest('[data-id]'); if (b) { fx('tap'); closeModal(b.dataset.id); } };
+  return p;
+}
+const pickBtn = (name, id, ph) => `<button type="button" class="pick ${id ? '' : 'unset'}" data-pick="${name}" data-id="${esc(id || '')}"><span class="g">${esc(accName(id) || ph || 'Choose')}</span>${ic('caret')}</button>`;
+const field = (label, input, req) => `<label class="f"><span>${label}${req ? ' <b>*</b>' : ''}</span>${input}</label>`, group = (label, body, req) => `<div class="f" role="group"><span>${label}${req ? ' <b>*</b>' : ''}</span>${body}</div>`;
+const seg = (name, opts, val) => `<div class="seg" data-seg="${name}">${opts.map(o => { const [v, t] = Array.isArray(o) ? o : [o, o]; return `<button type="button" value="${esc(v)}" aria-pressed="${v === val}">${esc(t)}</button>`; }).join('')}</div>`;
+const segVal = n => { const b = $(`[data-seg="${n}"] [aria-pressed=true]`); return b ? b.value : ''; }, val = n => { const e = $(`[name="${n}"]`); return e ? e.value.trim() : ''; };
+
+const b64 = file => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1] || ''); r.onerror = () => no(new Error('Could not read the file')); r.readAsDataURL(file); });
+/** Photos are made smaller before upload, which is faster and also removes location data. */
+async function prepFile(file) {
+  if (/^image\//.test(file.type)) {
+    try { const im = await createImageBitmap(file), k = Math.min(1, 1800 / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = im.width * k; c.height = im.height * k; c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); return { name: file.name.replace(/\.\w+$/, '') + '.jpg', mime: 'image/jpeg', b64: c.toDataURL('image/jpeg', .84).split(',')[1] }; } catch (e) { /* send as it is */ }
+  }
+  if (file.size > 8 * 1024 * 1024) throw new Error('The file is larger than 8 MB');
+  return { name: file.name, mime: file.type, b64: await b64(file) };
+}
+function download(data, name, mime) {
+  if (window.AndroidBridge && AndroidBridge.saveFile) { AndroidBridge.saveFile(data, name, mime); return; }
+  const bin = atob(data), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+  const a = document.createElement('a'), url = URL.createObjectURL(new Blob([u], { type: mime })); a.href = url; a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 30000);
+}
+let xl;
+const excel = () => xl || (xl = new Promise((ok, no) => { if (window.XLSX) return ok(XLSX); const s = document.createElement('script'); s.src = 'https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js'; s.onload = () => ok(XLSX); s.onerror = () => { xl = null; no(new Error('Could not load the Excel reader. Check the internet.')); }; document.head.append(s); }));
+async function saveExcel(rows, name, widths) { const X = await excel(), ws = X.utils.aoa_to_sheet(rows), wb = X.utils.book_new(); ws['!cols'] = (widths || []).map(w => ({ wch: w })); X.utils.book_append_sheet(wb, ws, 'Sheet1'); download(X.write(wb, { type: 'base64', bookType: 'xlsx' }), name + '.xlsx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'); }
+
+/* ===================== App lock (PIN / fingerprint) ===================== */
+const Lock = {
+  cfg: () => parseJ(store.get('lock'), null),
+  async hash(pin, salt) { const k = await crypto.subtle.importKey('raw', new TextEncoder().encode(pin), 'PBKDF2', false, ['deriveBits']), b = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: new TextEncoder().encode(salt), iterations: 150000 }, k, 256); return Array.from(new Uint8Array(b), x => x.toString(16).padStart(2, '0')).join(''); },
+  bio: () => !!(window.AndroidBridge && AndroidBridge.isBiometricAvailable && AndroidBridge.isBiometricAvailable()),
+  askBio() { window.onNativeAuth = ok => { if (ok) Lock.open(); }; AndroidBridge.authenticate('Unlock Pocket Money'); },
+  open() { const l = $('#lock'); if (l) { l.remove(); fx('unlock'); store.set('tries', null); } },
+  show() {
+    const c = Lock.cfg(); if (!c || !S.token || $('#lock')) return; let pin = '';
+    const d = document.createElement('div'); d.id = 'lock'; const bio = c.bio && Lock.bio();
+    d.innerHTML = `<div style="width:92px">${POT(false)}</div><h2>Enter your PIN</h2><div class="dots" aria-live="polite">${'<i></i>'.repeat(4)}</div><div class="pad">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `<button data-n="${n}">${n}</button>`).join('')}<button data-n="bio" aria-label="Use fingerprint" ${bio ? '' : 'style="visibility:hidden"'}>${ic('finger')}</button><button data-n="0">0</button><button data-n="x" aria-label="Delete">${ic('back')}</button></div><button data-n="forgot" class="small" style="padding:12px;text-decoration:underline">Forgot PIN? Log out</button>`;
+    document.body.append(d); closeModal();
+    const draw = () => $$('.dots i', d).forEach((x, i) => x.classList.toggle('on', i < pin.length));
+    const key = async n => {
+      if (n === 'bio') return Lock.askBio(); if (n === 'forgot') { store.set('lock', null); d.remove(); return logout(); }
+      fx('pin'); if (n === 'x') { pin = pin.slice(0, -1); return draw(); } if (pin.length > 3) return; pin += n; draw(); if (pin.length < 4) return;
+      const tries = (+store.get('tries') || 0) + 1; store.set('tries', tries);
+      if (await Lock.hash(pin, c.salt) === c.hash) return Lock.open();
+      pin = ''; draw(); $('.dots', d).classList.remove('shake'); void d.offsetWidth; $('.dots', d).classList.add('shake'); fx('bad');
+      if (tries >= 5) { store.set('lock', null); store.set('tries', null); d.remove(); await logout(); toast('5 wrong PINs. Please log in again.', true); }
+    };
+    d.addEventListener('click', e => { const b = e.target.closest('[data-n]'); if (b) key(b.dataset.n); }); d.tabIndex = -1; d.focus(); d.addEventListener('keydown', e => { if (/^\d$/.test(e.key)) key(e.key); if (e.key === 'Backspace') key('x'); });
+    if (bio) Lock.askBio();
+  }
+};
+let awayAt = 0;
+const cameBack = secs => { const c = Lock.cfg(); if (c && secs >= c.secs) Lock.show(); };
+if (!window.AndroidBridge) document.addEventListener('visibilitychange', () => { if (document.hidden) awayAt = Date.now(); else if (awayAt) { cameBack((Date.now() - awayAt) / 1000); awayAt = 0; } });
+window.onNativeResume = cameBack;
+
+/* ===================== Pages ===================== */
+const P = {}, TITLE = { home: 'Pocket Money', entry: 'New entry', entries: 'Entries', approve: 'Approvals', more: 'More', view: 'Entry', cloud: 'Cloud Account', backup: 'Backup', access: 'User permission', acc: 'Ledger', accounts: 'Ledger Master', account: 'Ledger', ledger: 'Ledger statement', reports: 'Final accounts', recon: 'Reconciliation', pocket: 'Monthly pocket money', studio: 'Theme Studio', security: 'Security', settings: 'Settings', users: 'Users and permission', api: 'API for other apps', upload: 'Upload statement' };
+let page = '', args = {}, hist = [], seq = 0;
+const admin = () => S.user && S.user.ROLE === 'ADMIN';
+/** The server checks every right again; here it only decides what to show. */
+const can = x => { const [m, a] = x.split('.'), l = S.user && S.user.access && S.user.access[m]; return !!l && l.includes(a); };
+const MICON = { PAYMENT: 'out', INCOME: 'in', CONTRA: 'swap', JOURNAL: 'pen' };
+const vRow = v => { const inc = v.MODE === 'INCOME', plain = v.MODE === 'CONTRA' || v.MODE === 'JOURNAL'; return `<button class="item" data-act="openV" data-id="${esc(v.ID)}"><span class="ic ${plain ? '' : inc ? 'in' : 'out'}">${ic(MICON[v.MODE])}</span><span class="g"><span class="t" style="display:block">${esc(v.HEAD)}</span><span class="s" style="display:block">${dmy(v.DATE)}, VNO ${v.VNO}, ${esc(v.REMARK)}</span></span><span class="r"><b class="num ${plain ? '' : inc ? 'in' : 'out'}">${plain ? '' : inc ? '+' : '-'}₹${money(v.AMT)}</b>${v.STATUS !== 'APPROVED' ? `<br><span class="tag ${v.STATUS === 'REJECTED' ? 'bad' : ''}">${v.STATUS === 'PENDING' ? 'Pending' : 'Rejected'}</span>` : ''}</span></button>`; };
+const VC = {}; const keep = rows => { rows.forEach(v => (VC[v.ID] = v)); return rows; };
+const none = (text, act, label) => `<div class="card empty">${`<div style="width:86px;margin:auto">${POT(false)}</div>`}<p>${esc(text)}</p>${act ? `<button class="btn p" data-act="${act}">${esc(label)}</button>` : ''}</div>`;
+
+async function boot() { const b = await call('bootstrap'); Object.assign(S, b); if (!S.user.access) throw new Error('The cloud code is old. Paste the new Code.gs, run setup and deploy a new version.'); if (b.ui) { UI = cleanUi(b.ui); store.set('ui', JSON.stringify(UI)); applyUi(); } }
+async function go(p, a, back) {
+  if (page && !back) { hist.push([page, args]); if (!window.AndroidBridge) try { history.pushState(1, ''); } catch (e) { /* framed */ } }
+  page = p; args = a || {}; await render(true);
+}
+async function render(enter) {
+  const n = ++seq, m = $('main'); $('#top h1').textContent = page === 'entry' && args.v && args.v.ID ? 'Edit VNO ' + args.v.VNO : page === 'view' ? 'Entry VNO ' + args.v.VNO : page === 'account' ? (args.a ? 'Edit ledger' : 'Create ledger') : TITLE[page]; $('#top [data-act=back]').classList.toggle('hide', !hist.length);
+  $$('#nav [data-go]').forEach(b => { if (b.dataset.go === page) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
+  if (enter) m.innerHTML = '<p class="empty">Loading</p>';
+  try { const h = await P[page](args); if (n !== seq) return; m.innerHTML = h; if (P[page].after) P[page].after(); } catch (e) { if (n !== seq || !S.user) return; m.innerHTML = `<div class="card empty"><p>${esc(e.message)}</p><button class="btn p" data-act="retry">Try again</button></div>`; }
+  m.classList.remove('enter'); if (enter) { scrollTo(0, 0); void m.offsetWidth; m.classList.add('enter'); countUp(); }
+}
+function countUp() { const e = $('[data-count]'); if (!e || calm()) return; const to = +e.dataset.count, t0 = performance.now(); (function f(t) { const k = Math.min(1, (t - t0) / 650), z = 1 - (1 - k) ** 3; e.textContent = rs(to * z); if (k < 1 && e.isConnected) requestAnimationFrame(f); else e.textContent = rs(to); })(t0); }
+function goBack() { closeModal(); const h = hist.pop(); if (h) { go(h[0], h[1], true); } }
+addEventListener('popstate', () => { if ($('#modal')) { closeModal(); try { history.pushState(1, ''); } catch (e) { /* framed */ } return; } goBack(); });
+
+/** Android back key: true = handled inside the app, false = close the app */
+window.onNativeBack = () => { if ($('#lock')) return false; if ($('#modal')) { closeModal(); return true; } if (!hist.length) return false; goBack(); return true; };
+
+function shell() {
+  const b = (p, i, t, cls) => `<button data-go="${p}" class="${cls || ''}">${ic(i)}<span>${t}</span></button>`, w = (r, ...x) => (can(r) ? b(...x, 'wide') : '');
+  $('#root').innerHTML = `<div id="shell" class="app"><header id="top"><button class="ib" data-act="back" aria-label="Back">${ic('back')}</button><h1></h1><button class="ib" ${admin() ? 'data-go="cloud"' : 'data-act="cloudState"'} aria-label="Cloud Account">${ic('cloud')}<i data-cloud class="dot ${cloudOn ? 'on' : 'off'}" style="position:absolute;right:6px;bottom:10px;margin:0"></i></button>${Lock.cfg() ? `<button class="ib" data-act="lockNow" aria-label="Lock app">${ic('lock')}</button>` : ''}</header>
+  <nav id="nav" aria-label="Main">${b('home', 'home', 'Home')}${can('entries.view') ? b('entries', 'list', 'Entries') : b('security', 'lock', 'Security')}<button class="plus" data-act="newEntry" aria-label="New entry" ${can('entries.create') ? '' : 'disabled style="opacity:.35"'}>${ic('plus')}</button>${can('approve.view') ? b('approve', 'tick2', 'Approve<i id="bdg"></i>') : b('studio', 'brush', 'Theme')}
+  ${w('ledger.view', 'ledger', 'book', 'Ledger statement')}${w('reports.view', 'reports', 'scale', 'Final accounts')}${w('recon.view', 'recon', 'bank', 'Reconciliation')}${w('pocket.view', 'pocket', 'pot', 'Pocket money')}${w('accounts.view', 'accounts', 'users', 'Ledger Master')}${b('more', 'more', 'More')}</nav><main></main></div>`;
+}
+function badge(n) { const b = $('#bdg'); if (b) { b.className = n ? 'badge' : ''; b.textContent = n ? (n > 99 ? '99+' : n) : ''; } }
+async function enterApp() { await boot(); shell(); hist = []; page = ''; await go('home', {}, true); const t = window.AndroidBridge && AndroidBridge.getLaunchText ? AndroidBridge.getLaunchText() : ''; if (t) window.onNativeDeepLink(t); }
+window.onNativeDeepLink = t => { if (!S.user) return; if (t === '__VOICE__') voice(); else go('entry', { v: Parse.voice(t, S.accounts, S.today) }); };
+function signedOut() { S.token = ''; S.user = null; page = ''; hist = []; store.set('token', null); Object.keys(VC).forEach(k => delete VC[k]); closeModal(); auth('login'); }
+async function logout() { try { await call('logout'); } catch (e) { /* the token is dropped here in any case */ } signedOut(); }
+
+/* ---- login ---- */
+const people = () => parseJ(store.get('people'), []);
+function auth(mode, email) {
+  const hr = new Date().getHours(), greet = hr < 12 ? 'Good morning' : hr < 17 ? 'Good afternoon' : 'Good evening';
+  if (mode === 'login' && email === undefined) email = people()[0] || '';
+  const pw = (l, n, ac) => field(l, `<span class="pw" style="display:block"><input type="password" name="${n}" autocomplete="${ac}" minlength="8" required><button type="button" class="ib" data-act="eye" aria-label="Show password">${ic('eye')}</button></span>`);
+  const mail = field('Email', `<input type="email" name="email" autocomplete="username" required value="${esc(email || '')}">`), lk = (m, i, t) => `<button type="button" class="link" data-auth="${m}">${ic(i)}${t}</button>`, F = {
+    login: [greet, (people().length ? `<div class="row between" style="margin-bottom:6px"><span class="mute small">Log in to continue</span><button type="button" class="chip" data-act="switchUser">${ic('swap')}Switch user</button></div>` : '') + mail + pw('Password', 'password', 'current-password'), 'Log in', lk('forgot', 'key', 'Forgot password') + lk('register', 'users', 'New account')],
+    register: ['Create account', field('Your name', '<input name="name" autocomplete="name" required maxlength="60">') + mail + field('Mobile number', '<input name="phone" type="tel" autocomplete="tel" maxlength="20">') + pw('New password (8 or more characters)', 'password', 'new-password'), 'Create account', lk('login', 'back', 'I have an account')],
+    forgot: ['Forgot password', '<p class="mute">We will email you a 6-digit OTP.</p>' + mail, 'Send OTP', lk('login', 'back', 'Back to log in')],
+    reset: ['Set new password', `<p class="mute">If ${esc(email)} is registered, an OTP is on its way. Check Spam too. It works for 10 minutes.</p>` + field('OTP', '<input name="otp" inputmode="numeric" autocomplete="one-time-code" pattern="\\d{6}" maxlength="6" required>') + pw('New password (8 or more characters)', 'password', 'new-password'), 'Save new password', lk('forgot', 'sync', 'Send a new OTP')],
+    cloud: ['Connect Cloud Account', `<div id="cloudBox"><button type="button" class="btn p full" data-act="scanQr">${ic('qr')}Scan QR code</button><button type="button" class="btn full" style="margin-top:10px" data-act="pasteCode">${ic('copy')}Paste device code</button><p class="small mute">The admin finds both in More, Cloud Account.</p><details ${server() ? '' : 'open'}><summary style="padding:10px 0;font-weight:600">Admin: type the cloud details</summary>${field('Cloud web app link', `<input name="url" type="url" required value="${esc(server())}" placeholder="https://script.google.com/macros/s/.../exec">`)}${field('API key', `<span class="pw" style="display:block"><input type="password" name="key" autocomplete="off" spellcheck="false" value="${esc(store.get('key') || '')}" placeholder="pm_..."><button type="button" class="ib" data-act="eye" aria-label="Show API key">${ic('eye')}</button></span>`)}<div class="row" style="margin-bottom:8px"><button type="button" class="btn g" data-act="genKey">${ic('key')}Generate</button><button type="button" class="btn g" data-act="copyKey">${ic('copy')}Copy</button></div><p class="small mute">The first key you connect with is saved in your cloud. You can also paste it in Code.gs, at APP_API_KEY.</p></details></div>`, 'Test and connect', server() ? lk('login', 'back', 'Back to log in') : '']
+  }[mode];
+  $('#root').innerHTML = `<div class="auth"><div class="box"><div class="hero">${FACE()}<div><h1>Pocket Money</h1><div class="small"><i data-cloud class="dot ${cloudOn === null ? '' : cloudOn ? 'on' : 'off'}"></i><span id="cs">${cloudOn === null ? (!server() ? 'Cloud not set' : 'Checking cloud') : cloudOn ? 'Cloud connected' : 'Cloud not connected'}</span></div><div class="small mute">Version ${VERSION}</div></div></div>
+  <form novalidate><h2>${F[0]}</h2>${F[1]}<button class="btn p full" id="go">${F[2]}</button><div class="row between wrap" style="margin-top:8px">${F[3]}${mode === 'login' ? lk('cloud', 'cloud', 'Cloud Account') : ''}</div></form></div></div>`;
+  $$('[data-auth]').forEach(b => (b.onclick = () => auth(b.dataset.auth, val('email') || email || '')));
+  const box = $('.box'), shy = () => box.classList.toggle('shy', !!document.activeElement && document.activeElement.type === 'password'); box.addEventListener('focusin', shy); box.addEventListener('focusout', () => setTimeout(shy));
+  $('form').onsubmit = e => {
+    e.preventDefault(); const f = e.target, bad = $$('input', f).find(i => !i.checkValidity()); if (bad) { bad.closest('details') && (bad.closest('details').open = true); bad.focus(); bad.closest('.f').classList.add('shake'); setTimeout(() => bad.closest('.f') && bad.closest('.f').classList.remove('shake'), 350); return toast(bad.name === 'password' ? 'Password must be at least 8 characters' : bad.name === 'otp' ? 'Enter the 6-digit OTP' : 'Please fill in: ' + bad.closest('.f').firstElementChild.textContent, true); }
+    run($('#go'), async () => {
+      if (mode === 'cloud') return connect(val('url'), val('key'));
+      if (mode === 'forgot') { const m = val('email'); await call('forgotPassword', { email: m }); return auth('reset', m); }
+      if (mode === 'reset') { await call('resetPassword', { email, otp: val('otp'), password: val('password') }); toast('Password changed. Please log in.'); fx('ok'); return auth('login', email); }
+      const m = val('email').toLowerCase(), r = await call(mode, { email: m, password: val('password'), name: val('name'), phone: val('phone') });
+      if (r.waiting) { toast('Request sent. You can log in once the admin approves it.'); return auth('login', m); }
+      S.token = r.token; store.set('token', r.token); store.set('people', JSON.stringify([m, ...people().filter(x => x !== m)].slice(0, 6))); fx('ok'); await enterApp();
+    });
+  };
+}
+async function connect(url, key) {
+  if (!urlOk(url)) throw new Error('This is not a cloud link. It starts with https://script.google.com/ and ends with /exec'); if (key && !KEY_OK.test(key)) throw new Error('The API key is not complete. It starts with pm_ and has 51 characters.');
+  const i = await Device.save(url, key); fx('ok'); toast('Cloud Account connected'); if (i.version !== VERSION) toast(`The cloud code is version ${i.version || '1.0'} and this app is ${VERSION}. Paste the new Code.gs and deploy it.`, true); auth(i.hasUsers ? 'login' : 'register');
+}
+
+/* ---- home ---- */
+P.home = async () => {
+  const h = await call('home'), own = !can('ledger.view'), total = h.books.reduce((t, b) => t + b.balance, 0); keep(h.recent); badge(h.pending + h.lines); const m = monthLabel(S.today.slice(0, 7));
+  return `<section class="pass"><span>${own ? 'Spent in ' + m : 'Cash and bank balance'}</span><div class="big num" data-count="${own ? h.out : total}">${rs(own ? h.out : total)}</div><div class="io"><span>In, ${m}<b class="num">${rs(h.in)}</b></span><span>Out, ${m}<b class="num">${rs(h.out)}</b></span></div><div class="pot">${POT(false)}</div></section>
+  ${can('entries.create') ? `<div class="quick"><button class="btn" data-act="voice">${ic('mic')}Speak</button><button class="btn" data-act="scan">${ic('scan')}Scan bill</button><button class="btn" data-act="newEntry">${ic('pen')}Type</button></div>` : ''}
+  ${h.waitingUsers ? `<button class="card row" style="width:100%;margin-top:14px" data-go="users"><span class="ic">${ic('users')}</span><span class="g" style="text-align:left"><b>${h.waitingUsers} new user${h.waitingUsers > 1 ? 's' : ''}</b> waiting for your approval</span></button>` : ''}
+  ${h.pending || h.lines ? `<button class="card row" style="width:100%;margin-top:14px" data-go="${can('approve.view') ? 'approve' : 'entries'}"><span class="ic">${ic('tick2')}</span><span class="g" style="text-align:left"><b>${h.pending + h.lines} ${can('approve.view') ? 'to approve' : 'waiting for approval'}</b><br><span class="small mute">${h.pending} entries${h.lines ? `, ${h.lines} bank lines` : ''}</span></span></button>` : ''}
+  ${h.books.length ? `<div class="sec"><h2>Your money</h2></div><div class="list">${h.books.map(b => `<button class="item" data-act="led" data-id="${esc(b.ID)}"><span class="ic">${ic(b.type === 'Cash' ? 'pot' : 'bank')}</span><span class="g t">${esc(b.name)}</span><b class="num ${b.balance < 0 ? 'out' : ''}">${rs(b.balance)}</b></button>`).join('')}</div>` : ''}
+  ${!can('entries.view') ? '' : `<div class="sec"><h2>Recent entries</h2>${h.recent.length ? '<button class="link" data-go="entries">See all</button>' : ''}</div>${h.recent.length ? `<div class="list">${h.recent.map(vRow).join('')}</div>` : none('No entries yet. Say it, scan it or type it.', can('entries.create') ? 'newEntry' : '', 'Add first entry')}`}`;
+};
+
+/* ---- entry form ---- */
+let draftFile = null, reqId = '';
+P.entry = async a => {
+  const v = a.v || {}, mode = v.MODE || 'PAYMENT', date = v.DATE || S.today; draftFile = a.file || null; reqId = uuid();
+  const book = v.BOOK_ID || (v.ID ? '' : store.get('book') && acc(store.get('book')) && acc(store.get('book')).ACTIVE !== 'NO' ? store.get('book') : (active().find(isBook) || {}).ID);
+  return `${v.ID ? `<div class="row wrap" style="margin-bottom:12px"><span class="tag ${v.STATUS === 'APPROVED' ? 'ok' : v.STATUS === 'REJECTED' ? 'bad' : ''}">${v.STATUS}</span><span class="small mute">Entered by ${esc(v.by || '')} (${esc(String(v.SOURCE).toLowerCase())}), ID ${esc(v.ID)}</span></div>` : v.SOURCE ? `<div class="note">${v.SOURCE === 'SCAN' ? 'Filled from your scan.' : 'Filled from what you said.'} Check it, then save.</div>` : `<div class="row" style="margin-bottom:14px"><button class="btn g" data-act="voice">${ic('mic')}Speak</button><button class="btn g" data-act="scan">${ic('scan')}Scan</button></div>`}
+  <form id="ef" class="card" novalidate>${group('Mode', seg('MODE', S.modes || ['PAYMENT', 'INCOME', 'CONTRA', 'JOURNAL'], mode), 1)}
+  <div class="grid2">${field('Amount', `<span class="row"><button type="button" class="btn s" data-act="minus" aria-label="Less 100">-</button><input name="AMT" inputmode="decimal" autocomplete="off" placeholder="0.00" value="${v.AMT || ''}" style="font:700 1.4rem var(--head)"><button type="button" class="btn s" data-act="add" aria-label="More 100">+</button></span>`, 1)}${field('Date', `<input type="date" name="DATE" value="${date}" required>`, 1)}
+  ${group('<span id="bl">Book name</span>', pickBtn('BOOK_ID', book, 'Choose book'), 1)}${group('<span id="hl">Head</span>', pickBtn('HEAD_ID', v.HEAD_ID, 'Choose head'), 1)}</div>
+  ${field('Remark', `<input name="REMARK" maxlength="500" value="${esc(v.REMARK)}">`, 1)}<div class="grid2">${field('Pay by', `<input name="PAY BY" maxlength="80" value="${esc(v['PAY BY'] || S.user.NAME)}">`, 1)}${field('Month', `<input type="month" name="MONTH" value="${v.ID ? monthYm(v.MONTH) : v.MONTH || date.slice(0, 7)}">`, 1)}${field('Reference / UTR', `<input name="REF" maxlength="60" value="${esc(v.REF)}">`)}
+  ${group('Attachment', `<div class="row wrap"><button type="button" class="btn g" data-act="attach">${ic('file')}<span id="fn">${draftFile ? 'Bill attached' : v.ATTACHMENT ? 'Replace file' : 'Photo or PDF'}</span></button>${v.ATTACHMENT ? `<button type="button" class="btn" data-act="viewFile">${ic('eye')}View</button>` : ''}</div>`)}</div></form>
+  <div class="row"><button class="btn g" data-act="back">Cancel</button><button class="btn p g" data-act="saveV">${ic('check')}Save</button></div>`;
+};
+P.entry.after = () => labels(true);
+const mineV = v => can('entries.all') || (v.CREATED_BY === S.user.ID && v.STATUS !== 'APPROVED');
+P.view = async a => {
+  const v = a.v, d = (t, x) => (x ? `<dt>${t}</dt><dd>${esc(x)}</dd>` : ''), ed = can('entries.edit') && mineV(v), del = can('entries.delete') && mineV(v), jr = v.MODE === 'JOURNAL', ct = v.MODE === 'CONTRA';
+  return `<section class="card"><div class="row between wrap"><span class="mute">${v.MODE}</span><span class="tag ${v.STATUS === 'APPROVED' ? 'ok' : v.STATUS === 'REJECTED' ? 'bad' : ''}">${{ APPROVED: 'Approved', PENDING: 'Pending', REJECTED: 'Rejected' }[v.STATUS]}</span></div><div class="num ${v.MODE === 'INCOME' ? 'in' : v.MODE === 'PAYMENT' ? 'out' : ''}" style="font:700 2.1rem/1.3 var(--head)">₹${money(v.AMT)}</div>
+  <dl class="dl">${d('VNO', v.VNO)}${d('Date', dmy(v.DATE))}${d(ct ? 'From' : jr ? 'Credit (CR)' : 'Book name', v['BOOK NAME'])}${d(ct ? 'To' : jr ? 'Debit (DR)' : 'Head', v.HEAD)}${d('Remark', v.REMARK)}${d('Pay by', v['PAY BY'])}${d('Month', v.MONTH)}${d('Reference', v.REF)}${d('Entered by', v.by)}${d('Entered on', v.CREATED_AT)}${d('Approved by', v.APPROVED_BY)}${d('Bank tick', dmy(v.REC_BOOK || v.REC_HEAD))}${d('ID', v.ID)}</dl></section>
+  ${v.ATTACHMENT ? `<button class="btn full" style="margin-bottom:10px" data-act="viewFile">${ic('eye')}View attachment</button>` : ''}${v.STATUS === 'PENDING' && can('approve.edit') ? `<div class="row" style="margin-bottom:10px"><button class="btn d g" data-act="oneV" data-no="1">${ic('x')}Reject</button><button class="btn p g" data-act="oneV">${ic('check')}Approve</button></div>` : ''}
+  <div class="row wrap">${ed ? `<button class="btn g" data-act="editV">${ic('pen')}Edit</button>` : ''}${can('entries.create') ? `<button class="btn g" data-act="copyV">${ic('copy')}Copy</button>` : ''}${del ? `<button class="btn d g" data-act="delV">${ic('bin')}Delete</button>` : ''}</div>`;
+};
+function labels(first) {
+  const m = segVal('MODE'); $('#bl').textContent = { CONTRA: 'From (book name)', JOURNAL: 'Credit account (CR)' }[m] || 'Book name'; $('#hl').textContent = { CONTRA: 'To (head)', JOURNAL: 'Debit account (DR)' }[m] || 'Head';
+  if (!first) [['BOOK_ID', m === 'JOURNAL' ? a => a['ACCOUNT TYPE'] !== 'Opening Stock' : isBook], ['HEAD_ID', m === 'CONTRA' ? isBook : m === 'JOURNAL' ? a => a['ACCOUNT TYPE'] !== 'Opening Stock' : heads]].forEach(([k, ok]) => { const b = $(`[data-pick="${k}"]`), a = acc(b.dataset.id); if (a && !ok(a)) setPick(b, ''); });
+}
+function setPick(b, id) { b.dataset.id = id; b.classList.toggle('unset', !id); $('.g', b).textContent = accName(id) || 'Choose'; }
+/** Makes a ledger without leaving the form being filled. */
+function quickLedger(name, type) {
+  const p = modal(`<h2>Create ledger</h2>${field('Ledger name', `<input id="qn" maxlength="80" value="${esc(name)}">`, 1)}${field('Ledger type', `<select id="qt">${Object.keys(S.types).map(t => `<option ${t === type ? 'selected' : ''}>${t}</option>`).join('')}</select>`, 1)}<button class="btn p full" id="qs">${ic('check')}Create ledger</button>`);
+  $('#qs').onclick = () => run($('#qs'), async () => { const a = await call('saveAccount', { 'ACCOUNT NAME': $('#qn').value, 'ACCOUNT TYPE': $('#qt').value, APPROVAL: 'NO' }); S.accounts.push(Object.assign({ balance: 0 }, a)); fx('ok'); closeModal(a.ID); }); return p;
+}
+async function pickFor(b) {
+  const k = b.dataset.pick, m = segVal('MODE'), any = a => a['ACCOUNT TYPE'] !== 'Opening Stock';
+  const test = k === 'BOOK_ID' ? (m === 'JOURNAL' ? any : isBook) : k === 'HEAD_ID' ? (m === 'CONTRA' ? isBook : m === 'JOURNAL' ? any : heads) : k === 'BANK' ? isBook : k === 'ANY' ? () => true : a => any(a) && a.ID !== b.dataset.book;
+  let id = await choose(k === 'BOOK_ID' ? 'Choose book' : k === 'BANK' ? 'Choose bank or cash book' : k === 'ANY' ? 'Choose ledger' : 'Choose head', (k === 'ANY' ? S.accounts : active()).filter(test), can('accounts.create')); if (!id) return;
+  if (id[0] === '+') { id = await quickLedger(id.slice(1), k === 'BOOK_ID' || k === 'BANK' || (k === 'HEAD_ID' && m === 'CONTRA') ? 'Bank' : m === 'INCOME' ? 'Income' : 'Expense'); if (!id) return; if (k !== 'ANY' && !test(acc(id))) { toast('Ledger created. Its type cannot be used in this field.', true); return; } }
+  if (k === 'LINE') { A.lines.find(l => l.ID === b.dataset.line).HEAD_ID = id; return drawLines(); } if (k === 'BULK') { A.sel.forEach(x => { const l = A.lines.find(y => y.ID === x); if (l && l.BOOK_ID !== id && !(l.match && !l.noMatch)) l.HEAD_ID = id; }); return drawLines(); }
+  setPick(b, id); if (k === 'ANY') { args.accountId = id; render(); } if (k === 'BANK') { args.bookId = id; if (page !== 'upload') render(); }
+}
+
+/* ---- voice ---- */
+async function voice() {
+  const lang = store.get('lang') || 'hi-IN';
+  modal(`<h2>Say your entry</h2><p class="mute">For example: "Petrol 500 cash", "Family ko 10 hazar diye", "ATM se 5000 nikale"</p><button class="mic" id="mic" aria-label="Start or stop listening">${ic('mic')}</button><p id="vs" class="small mute" style="text-align:center" aria-live="polite">Tap the mic and speak</p>${seg('lang', [['hi-IN', 'Hindi'], ['en-IN', 'English'], ['gu-IN', 'Gujarati']], lang)}<label class="f" style="margin-top:14px"><span>Or type it here</span><textarea id="vt" placeholder="Lunch 250 cash"></textarea></label><button class="btn p full" id="vgo">Fill the entry</button>`);
+  const mic = $('#mic'), st = $('#vs'), box = $('#vt'); let rec = null;
+  const use = () => { const t = box.value.trim(); if (!t) return toast('Say or type something first', true); if (rec) { rec.onend = null; rec.abort(); } const v = Parse.voice(t, S.accounts, S.today); closeModal(); fx('approve'); if (page === 'entry') hist.pop(); go('entry', { v }); };
+  $('#vgo').onclick = use; window.onNativeVoice = t => { if (!$('#vt')) return; mic.classList.remove('on'); box.value = t; use(); }; window.onNativeVoiceError = m => { mic.classList.remove('on'); st.textContent = m || 'Nothing heard. Tap the mic and try again.'; };
+  const listen = () => {
+    fx('listen'); const l = segVal('lang'); store.set('lang', l); if (window.AndroidBridge && AndroidBridge.startVoice) { mic.classList.add('on'); return AndroidBridge.startVoice(l); }
+    const R = window.SpeechRecognition || window.webkitSpeechRecognition; if (!R) { st.textContent = 'This browser has no voice typing. Use the mic key on your keyboard in the box below.'; return box.focus(); }
+    if (rec) { rec.stop(); return; } rec = new R(); rec.lang = l; rec.interimResults = true; mic.classList.add('on'); st.textContent = 'Listening';
+    rec.onresult = e => { box.value = Array.from(e.results).map(x => x[0].transcript).join(' '); }; rec.onerror = e => { st.textContent = e.error === 'not-allowed' || e.error === 'service-not-allowed' ? 'Mic is blocked. Allow it in the browser, or use the mic key on your keyboard in the box below.' : 'Nothing heard. Tap the mic and try again.'; };
+    rec.onend = () => { rec = null; mic.classList.remove('on'); if (box.isConnected && box.value.trim()) use(); }; try { rec.start(); } catch (e) { rec = null; mic.classList.remove('on'); }
+  };
+  mic.onclick = listen; if (window.AndroidBridge) listen();
+}
+
+/* ---- scan ---- */
+const getFile = (accept, camera) => new Promise(ok => { const i = document.createElement('input'); i.type = 'file'; i.accept = accept; if (camera) i.setAttribute('capture', 'environment'); i.style.display = 'none'; document.body.append(i); i.onchange = () => { ok(i.files[0]); i.remove(); }; i.oncancel = () => { ok(null); i.remove(); }; i.click(); });
+async function source(title, text, photo) { const p = modal(`<h2>${title}</h2><p class="mute">${text}</p><div class="row"><button class="btn p g" id="sc">${ic('cam')}Camera</button><button class="btn g" id="sg">${ic('file')}${photo ? 'Gallery' : 'Gallery or PDF'}</button></div>`); let f; $('#sc').onclick = async () => { f = getFile('image/*', true); closeModal(1); }; $('#sg').onclick = async () => { f = getFile(photo ? 'image/*' : 'image/*,application/pdf', false); closeModal(1); }; await p; return f || null; }
+async function scan() {
+  const f = await source('Scan to make an entry', 'A bill, a UPI payment screenshot or a PDF receipt. The app reads the amount, date and name.'); if (!f) return;
+  modal('<h2>Reading your bill</h2><p class="mute">This takes a few seconds.</p>');
+  try { const file = await prepFile(f), r = await call('scan', file), v = Parse.bill(r.text, S.accounts, S.today); closeModal(); if (!v.AMT) toast('Amount not found. Please type it.', true); else fx('approve'); if (page === 'entry') hist.pop(); go('entry', { v, file }); } catch (e) { closeModal(); toast(e.message, true); }
+}
+
+/* ---- entries list ---- */
+P.entries = async a => {
+  const r = await call('listVouchers', { q: a.q, status: a.status, from: a.from, to: a.to, limit: a.limit || 100 }); keep(r.rows);
+  return `<div class="card"><div class="row"><input type="search" id="q" placeholder="Search head, remark, amount, VNO" aria-label="Search entries" value="${esc(a.q)}"><button class="btn p" data-act="filter" aria-label="Search">${ic('find')}</button></div><div class="grid2" style="margin-top:12px">${field('From', `<input type="date" id="ff" value="${a.from || ''}">`)}${field('To', `<input type="date" id="ft" value="${a.to || ''}">`)}</div>${seg('status', [['', 'All'], ['APPROVED', 'Approved'], ['PENDING', 'Pending'], ['REJECTED', 'Rejected']], a.status || '')}</div>
+  ${r.rows.length ? `<div class="sec"><h2>${r.total} entries</h2><button class="btn s" data-act="xlEntries">${ic('down')}Excel</button></div><div class="list">${r.rows.map(vRow).join('')}</div>${r.total > r.rows.length ? '<button class="btn full" style="margin-top:12px" data-act="moreV">Show more</button>' : ''}` : none(a.q || a.status || a.from || a.to ? 'Nothing matches this search.' : 'No entries yet.', 'newEntry', 'Add an entry')}`;
+};
+
+/* ---- approvals and bank statement ---- */
+const A = { tab: 'bank', lines: [], sel: new Set(), shown: 60, pend: [] };
+P.approve = async a => {
+  A.tab = a.tab || A.tab; A.sel.clear(); A.shown = 60;
+  const [lines, pend] = await Promise.all([call('statementLines', {}), call('listVouchers', { status: 'PENDING', limit: 1000 })]); A.lines = lines; A.pend = keep(pend.rows); badge(lines.length + pend.total);
+  if (!a.tab && !lines.length && pend.total) A.tab = 'entries';
+  return `${seg('tab', [['bank', `Bank statement (${lines.length})`], ['entries', `Entries (${pend.total})`]], A.tab)}<div id="ap" style="margin-top:14px"></div>`;
+};
+P.approve.after = () => drawLines();
+const ready = l => !!(l.match && !l.noMatch) || !!l.HEAD_ID;
+function drawLines() {
+  const el = $('#ap'); if (!el) return; el.classList.toggle('ro', !can('approve.edit')); const n = A.sel.size;
+  if (A.tab === 'entries') { el.innerHTML = A.pend.length ? `<div class="list">${A.pend.map(v => `<div class="item"><input type="checkbox" data-sel="${esc(v.ID)}" aria-label="Select VNO ${v.VNO}" ${A.sel.has(v.ID) ? 'checked' : ''}><button class="g" style="text-align:left" data-act="openV" data-id="${esc(v.ID)}"><span class="t" style="display:block">${esc(v.HEAD)}</span><span class="s" style="display:block">${dmy(v.DATE)}, ${esc(v['BOOK NAME'])}, ${esc(v.REMARK)}, by ${esc(v.by)}</span></button><b class="num ${v.MODE === 'INCOME' ? 'in' : 'out'}">₹${money(v.AMT)}</b></div>`).join('')}</div><div class="bulk"><button class="btn s" data-act="selAll">${n ? 'Clear' : 'Select all'}</button><span class="g"></span><button class="btn s d" data-act="rejV" ${n ? '' : 'disabled'}>Reject</button><button class="btn s p" data-act="appV" ${n ? '' : 'disabled'}>Approve ${n || ''}</button></div>` : none('No entries are waiting.', '', ''); return; }
+  const rdy = A.lines.filter(ready).length;
+  el.innerHTML = `<div class="row wrap" style="margin-bottom:14px">${can('approve.create') ? `<button class="btn p" data-go="upload">${ic('up')}Upload bank Excel</button>` : ''}${A.lines.length ? `<button class="btn" data-act="xlLines">${ic('down')}Approve in Excel</button>` : ''}</div>` + (A.lines.length ? `<p class="mute small">${rdy} of ${A.lines.length} lines have a head and are ready. A line that matches an entry you already made is joined to it, so it is not counted twice.</p>` + A.lines.slice(0, A.shown).map(l => {
+    const m = l.match && !l.noMatch; return `<div class="card" style="margin-bottom:9px;padding:12px"><div class="row" style="align-items:flex-start"><input type="checkbox" data-sel="${esc(l.ID)}" aria-label="Select line" ${A.sel.has(l.ID) ? 'checked' : ''}><div class="g"><div class="row between"><span class="small mute">${dmy(l.DATE)}, ${esc(l['BOOK NAME'])}</span><b class="num ${l.DEPOSIT ? 'in' : 'out'}">${l.DEPOSIT ? '+' : '-'}₹${money(l.DEPOSIT || l.WITHDRAWAL)}</b></div><div style="overflow-wrap:anywhere;margin:2px 0 8px">${esc(l.NARRATION)}</div>${m ? `<div class="row wrap"><span class="tag ok">Matches VNO ${l.match.vno}</span><span class="small g">${esc(l.match.name)}, ${dmy(l.match.date)}</span><button class="link small" data-act="unmatch" data-id="${esc(l.ID)}">Not this one</button></div>` : pickBtn('LINE', l.HEAD_ID, 'Choose head').replace('data-pick', `data-line="${esc(l.ID)}" data-book="${esc(l.BOOK_ID)}" data-pick`)}</div></div></div>`; }).join('') + (A.lines.length > A.shown ? `<button class="btn full" data-act="moreL">Show ${Math.min(60, A.lines.length - A.shown)} more</button>` : '') +
+    `<div class="bulk"><button class="btn s" data-act="selAll">${n ? 'Clear' : `Select ${rdy}`}</button><button class="btn s" data-pick="BULK" ${n ? '' : 'disabled'}>Set head</button><span class="g"></span><button class="btn s d" data-act="rejL" aria-label="Reject selected" ${n ? '' : 'disabled'}>${ic('x')}</button><button class="btn s p" data-act="appL" ${n ? '' : 'disabled'}>Approve ${n || ''}</button></div>` : none('Upload the Excel or CSV statement from your bank. Then approve all entries together.', '', ''));
+}
+const sendLines = async items => { const r = await call('approveLines', { items }); fx('approve'); coins(34); toast(`${r.created} entries made, ${r.linked} matched`); await boot(); await render(); };
+
+/* ---- upload ---- */
+let up = null;
+P.upload = async a => `<div class="card">${group('Which account is this statement for?', pickBtn('BANK', a.bookId || (active().find(x => x['ACCOUNT TYPE'] === 'Bank') || {}).ID), 1)}<button class="btn p full" data-act="file">${ic('up')}Choose Excel or CSV file</button><p class="small mute" style="margin-bottom:0">Works with .xlsx, .xls and .csv from any bank. Uploading the same statement again is safe: repeated lines are skipped. You can also add a HEAD column.</p></div><div id="up"></div>`;
+P.upload.after = () => { up = null; };
+async function readBook(f) { const X = await excel(), wb = X.read(await f.arrayBuffer(), { type: 'array', raw: true }); let best = []; wb.SheetNames.forEach(n => { const r = X.utils.sheet_to_json(wb.Sheets[n], { header: 1, raw: true, defval: '' }); if (r.length > best.length) best = r; }); return best; }
+async function openStatement() {
+  const f = await getFile('.xlsx,.xls,.csv,text/csv,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'); if (!f) return;
+  const rows = await readBook(f), li = rows.findIndex(r => String(r[0]).trim() === 'LINE ID'); if (li >= 0) return approvalSheet(rows, li);
+  let at = Parse.headerRow(rows); if (at < 0) at = 0; up = { name: f.name, rows, at, map: Parse.guess(rows[at] || []) }; drawUp();
+}
+function drawUp() {
+  const l = Parse.lines(up.rows, up.at, up.map), t = k => l.reduce((s, x) => s + x[k], 0), head = up.rows[up.at] || []; up.lines = l;
+  $('#up').innerHTML = `<div class="card"><h2 style="font-size:1.15rem;margin-bottom:6px">${esc(up.name)}</h2><p>${l.length ? `<b>${l.length} entries</b> found. Withdrawal <b class="out num">₹${money(t('withdrawal'))}</b>, deposit <b class="in num">₹${money(t('deposit'))}</b>. Check that these totals match your statement.` : '<b>No entries found.</b> Choose the right columns below.'}</p><details ${l.length ? '' : 'open'}><summary style="padding:8px 0;font-weight:600">Columns</summary>${field('Heading row number', `<input type="number" min="1" id="hr" value="${up.at + 1}">`)}<div class="grid2">${Parse.COLS.map(([k, t]) => field(t, `<select data-col="${k}"><option value="-1">Not in file</option>${head.map((h, i) => `<option value="${i}" ${up.map[k] === i ? 'selected' : ''}>${esc(String(h) || 'Column ' + (i + 1))}</option>`).join('')}</select>`)).join('')}</div></details>
+  ${l.length ? `<div class="tw" style="margin:10px 0"><table><tr><th>Date</th><th>Narration</th><th class="n">Withdrawal</th><th class="n">Deposit</th></tr>${l.slice(0, 6).map(x => `<tr><td>${dmy(x.date)}</td><td><div class="rm">${esc(x.narration)}</div></td><td class="n">${x.withdrawal ? money(x.withdrawal) : ''}</td><td class="n">${x.deposit ? money(x.deposit) : ''}</td></tr>`).join('')}</table></div><button class="btn p full" data-act="import">Import ${l.length} entries for approval</button>` : ''}</div>`;
+}
+/** The approval sheet made by "Approve in Excel", filled in and uploaded again. */
+async function approvalSheet(rows, at) {
+  const h = rows[at].map(x => String(x).trim()), c = n => h.indexOf(n), names = {}, lines = {}, items = [], rej = [], bad = []; active().forEach(a => (names[a['ACCOUNT NAME'].toLowerCase()] = a.ID)); (await call('statementLines', {})).forEach(l => (lines[l.ID] = l));
+  rows.slice(at + 1).forEach((r, i) => { const id = String(r[c('LINE ID')] || '').trim(), ans = String(r[c('APPROVE')] || '').trim().toUpperCase(), l = lines[id]; if (!l) return; if (/^(REJECT|R)$/.test(ans)) return rej.push(id); if (!/^(YES|Y|HA|HAAN|OK|APPROVE|APPROVED)$/.test(ans)) return;
+    const hn = String(r[c('HEAD')] || '').trim(), hid = names[hn.toLowerCase()], vno = +r[c('MATCH VNO')] || 0, m = l.match && l.match.vno === vno ? l.match.id : ''; if (!m && !hid) return bad.push(`row ${at + i + 2}${hn ? ` ("${hn}" not found)` : ' (no head)'}`); items.push({ id, headId: hid, voucherId: m }); });
+  if (bad.length) throw new Error('Fix the HEAD in ' + bad.slice(0, 4).join(', ') + (bad.length > 4 ? ` and ${bad.length - 4} more` : '')); if (!items.length && !rej.length) throw new Error('No line has YES or REJECT in the APPROVE column');
+  if (!(await ask('Approve from Excel', `${items.length} entries will be approved and ${rej.length} rejected.`, 'Approve'))) return; if (rej.length) await call('setLineStatus', { ids: rej, reject: true }); hist.pop(); page = 'approve'; args = {}; if (items.length) await sendLines(items); else await render(true);
+}
+
+/* ---- ledger ---- */
+const range = a => `<div class="grid2">${field('From', `<input type="date" id="rf" value="${a.from}">`)}${field('To', `<input type="date" id="rt" value="${a.to}">`)}</div>`;
+let L = null;
+P.ledger = async a => {
+  a.from = a.from || fyFrom(S.today); a.to = a.to || S.today; a.accountId = a.accountId || (active().find(isBook) || {}).ID; if (!a.accountId) return none('Create a ledger first.', 'newAcc', 'Create ledger'); const l = (L = await call('ledger', a));
+  return `<div class="card">${group('Ledger name', pickBtn('ANY', a.accountId))}${range(a)}<div class="row wrap"><button class="btn p g" data-act="range">Show</button><button class="btn" data-act="pdf" data-type="ledger">${ic('down')}PDF</button><button class="btn" data-act="xlLedger">${ic('down')}Excel</button></div></div>
+  <div class="tw"><table><tr><th>Date</th><th>Head</th><th>VNO</th><th>Remark</th><th>Type</th><th class="n">DR</th><th class="n">CR</th><th class="n">Run bal</th></tr><tr><td></td><td></td><td></td><td>Opening balance</td><td></td><td class="n">${money(Math.max(l.opening, 0))}</td><td class="n">${money(Math.max(-l.opening, 0))}</td><td class="n">${money(l.opening)}</td></tr>${l.rows.map(r => `<tr data-act="openV" data-id="${esc(r.id)}"><td class="num">${dmy(r.date)}</td><td>${esc(r.head)}</td><td>${r.vno}</td><td><div class="rm">${esc(r.remark)}</div></td><td>${r.type}</td><td class="n">${money(r.dr)}</td><td class="n">${money(r.cr)}</td><td class="n ${r.bal < 0 ? 'out' : ''}">${money(r.bal)}</td></tr>`).join('')}<tr class="tot"><td></td><td></td><td></td><td>Sub total</td><td></td><td class="n">${money(l.totalDr)}</td><td class="n">${money(l.totalCr)}</td><td></td></tr><tr class="tot"><td></td><td></td><td></td><td>Closing balance</td><td></td><td class="n">${money(Math.max(-l.closing, 0))}</td><td class="n">${money(Math.max(l.closing, 0))}</td><td></td></tr></table></div>`;
+};
+
+/* ---- trading, P&L, balance sheet ---- */
+let R = null; const KIND = { trading: 'Trading', pl: 'P&L', bs: 'Balance Sheet' };
+P.reports = async a => {
+  a.from = a.from || fyFrom(S.today); a.to = a.to || S.today; a.kind = a.kind || 'pl'; R = await call('finalAccounts', a); const r = R[a.kind];
+  const side = (head, rows, total) => { let g = ''; return `<div><h3>${head}</h3>${rows.map(x => { const top = x.group && x.group !== g ? `<div class="grp">${esc((g = x.group))}</div>` : ''; return top + `<${x.id ? 'button' : 'div'} class="l ${x.result ? 'res' : ''}" ${x.id ? `data-act="led" data-id="${esc(x.id)}"` : ''}><span>${esc(x.name)}</span><span class="num">${money(x.amt)}</span></${x.id ? 'button' : 'div'}>`; }).join('')}<div class="l tot"><span>Total</span><span class="num">${money(total)}</span></div></div>`; };
+  return `${seg('kind', Object.entries(KIND), a.kind)}<div class="card" style="margin-top:14px">${range(a)}<div class="row wrap"><button class="btn p g" data-act="range">Show</button><button class="btn" data-act="pdf" data-type="${a.kind}">${ic('down')}PDF</button><button class="btn" data-act="xlReport">${ic('down')}Excel</button></div></div>
+  <div class="row wrap between" style="margin:0 2px 10px"><h2 style="font-size:1.25rem">${r.title}</h2><b class="${(a.kind === 'trading' ? R.gross : R.net) < 0 ? 'out' : 'in'}">${a.kind === 'trading' ? (R.gross < 0 ? 'Gross loss ' : 'Gross profit ') + rs(Math.abs(R.gross)) : (R.net < 0 ? 'Net loss ' : 'Net profit ') + rs(Math.abs(R.net))}</b></div><div class="tac">${side(r.leftHead, r.left, r.totalLeft)}${side(r.rightHead, r.right, r.totalRight)}</div>
+  ${a.kind === 'trading' && can('reports.edit') ? `<div class="card" style="margin-top:14px">${field('Closing stock value on ' + dmy(a.to), `<span class="row"><input id="stk" inputmode="decimal" value="${R.closingStock || ''}" placeholder="0.00"><button class="btn" data-act="stock">Save</button></span>`)}<p class="small mute" style="margin:0">Only needed if you buy and sell goods.</p></div>` : ''}`;
+};
+
+/* ---- reconciliation ---- */
+let B = null;
+P.recon = async a => {
+  a.bookId = a.bookId || (active().find(x => x['ACCOUNT TYPE'] === 'Bank') || active().find(isBook) || {}).ID; a.date = a.date || S.today; if (!a.bookId) return none('Add a bank account first.', 'newAcc', 'Create ledger'); B = await call('reconciliation', a); const b = B, l = (t, v, c) => `<div class="row between" style="padding:7px 0;border-bottom:1px solid var(--line)"><span>${t}</span><b class="num ${c || ''}">${rs(v)}</b></div>`;
+  const items = (rows, on) => `<div class="list">${rows.map(x => `<label class="item"><input type="checkbox" data-clear="${esc(x.id)}" ${on ? 'checked' : ''} ${can('recon.edit') ? '' : 'disabled'}><span class="g"><span class="t" style="display:block">${esc(x.name)}</span><span class="s" style="display:block">${dmy(x.date)}, VNO ${x.vno}, ${esc(x.remark)}</span></span><b class="num ${x.amt > 0 ? 'in' : 'out'}">${x.amt > 0 ? '+' : '-'}₹${money(Math.abs(x.amt))}</b></label>`).join('')}</div>`;
+  return `<div class="card">${group('Bank or cash book', pickBtn('BANK', a.bookId))}<div class="grid2">${field('Statement date', `<input type="date" id="rd" value="${a.date}">`)}${field('Balance on bank statement', `<input id="rs" inputmode="decimal" placeholder="0.00" value="${a.statementBalance === undefined ? '' : esc(a.statementBalance)}">`)}</div><button class="btn p full" data-act="reconGo">Compare</button></div>
+  <div class="card">${l('Balance as per book', b.bookBalance)}${l('Less: receipts not yet in bank', -b.unclearedReceipts)}${l('Add: payments not yet in bank', b.unclearedPayments)}${l('Expected bank balance', b.expected)}${b.statementBalance !== null ? l('Balance as per bank statement', b.statementBalance) + `<div class="note" style="margin:12px 0 0;${b.difference ? 'background:color-mix(in srgb,var(--out) 16%,var(--card))' : 'background:color-mix(in srgb,var(--in) 16%,var(--card))'}"><b>${b.difference ? 'Difference ' + rs(b.difference) : 'Matched. Book and bank agree.'}</b>${b.difference && b.waitingLines ? `<br>${b.waitingLines} bank lines (${rs(b.waitingNet)}) are still waiting for approval. ${Math.abs(b.waitingNet - b.difference) < .005 ? 'They explain the whole difference.' : ''}` : ''}</div>` : ''}<div class="row wrap" style="margin-top:12px"><button class="btn g" data-act="reconSave" ${b.statementBalance === null || !can('recon.edit') ? 'disabled' : ''}>Save result</button><button class="btn" data-act="pdf" data-type="brs">${ic('down')}PDF</button></div></div>
+  <div class="sec"><h2>Not in bank yet (${b.open.length})</h2></div>${b.open.length ? '<p class="small mute" style="margin-top:0">Tick an entry when you see it on the bank statement.</p>' + items(b.open) : '<p class="mute">Every entry is cleared.</p>'}${b.cleared.length ? `<details style="margin-top:14px"><summary style="padding:10px 2px;font-weight:600">Cleared entries (${b.cleared.length})</summary>${items(b.cleared, 1)}</details>` : ''}
+  ${b.saved.length ? `<div class="sec"><h2>Saved results</h2></div><div class="list">${b.saved.map(x => `<div class="item"><span class="g">${dmy(x.DATE)}<br><span class="s">Bank ${rs(x['STATEMENT BALANCE'])}</span></span><span class="tag ${x.DIFFERENCE ? 'bad' : 'ok'}">${x.DIFFERENCE ? 'Difference ' + rs(x.DIFFERENCE) : 'Matched'}</span></div>`).join('')}</div>` : ''}`;
+};
+
+/* ---- monthly pocket money ---- */
+P.pocket = async a => {
+  const d = await call('pocketMoney', a), nav = `<div class="row between" style="margin-bottom:12px"><button class="btn s" data-act="fy" data-y="${d.fy - 1}">${d.fy - 1}-${pad2((d.fy) % 100)}</button><h2 style="font-size:1.2rem">Year ${d.fy}-${pad2((d.fy + 1) % 100)}</h2><button class="btn s" data-act="fy" data-y="${d.fy + 1}">${d.fy + 1}-${pad2((d.fy + 2) % 100)}</button></div>`;
+  return nav + (d.heads.length ? d.heads.map(h => `<div class="card"><div class="row between wrap"><h2 style="font-size:1.15rem">${esc(h.name)}</h2><span class="mute">${rs(h.monthly)} a month</span></div><div class="row wrap" style="gap:22px;margin:10px 0"><span>Given<br><b class="num">${rs(h.total)}</b></span><span>Due till now<br><b class="num">${rs(h.due)}</b></span><span>${h.left < 0 ? 'Given extra' : 'Left to give'}<br><b class="num ${h.left > 0 ? 'out' : 'in'}">${rs(Math.abs(h.left))}</b></span></div><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(86px,1fr));gap:7px">${d.months.map((m, i) => { const p = h.paid[i], full = p >= h.monthly, now = m <= d.current; return `<button class="btn s" style="display:block;line-height:1.3;${full ? 'background:color-mix(in srgb,var(--in) 20%,var(--card))' : p || !now ? '' : 'border-color:var(--out)'}" data-act="payMonth" data-id="${esc(h.id)}" data-m="${m}" data-amt="${Math.max(h.monthly - p, 0)}"><b>${monthLabel(m).slice(0, 3)}</b><br><span class="num small">${p ? money(p).replace('.00', '') : now ? 'Due' : '-'}</span></button>`; }).join('')}</div></div>`).join('') + '<p class="small mute">Tap a month to give the money for it.</p>' : none('Set a monthly amount on a ledger, such as FAMILY 10,000. This page then shows which months are paid.', 'toAcc', 'Open Ledger Master'));
+};
+
+/* ---- Ledger Master ---- */
+P.accounts = async a => {
+  await boot(); const by = {}, q = (a.q || '').toLowerCase(), l = S.accounts.filter(x => x['ACCOUNT NAME'].toLowerCase().includes(q)); l.forEach(x => (by[x['ACCOUNT TYPE']] = by[x['ACCOUNT TYPE']] || []).push(x));
+  return `${can('accounts.create') ? `<button class="btn p full" data-act="newAcc">${ic('plus')}Create ledger</button>` : ''}<div class="row" style="margin-top:12px"><input type="search" id="lq" placeholder="Search ledger" aria-label="Search ledger" value="${esc(a.q)}"><span class="mute small num">${l.length}</span></div>` + (l.length ? Object.keys(S.types).filter(t => by[t]).map(t => `<div class="sec"><h2>${t}</h2><span class="mute small">${by[t][0].EFFECT}</span></div><div class="list">${by[t].map(x => `<button class="item" data-act="openAcc" data-id="${esc(x.ID)}"><span class="g"><span class="t" style="display:block">${esc(x['ACCOUNT NAME'])}</span><span class="s">SR ${x.SR}${x.APPROVAL === 'YES' ? ', needs approval' : ''}${x.ACTIVE === 'NO' ? ', inactive' : ''}</span></span><b class="num">${money(Math.abs(x.balance))} ${x.balance < 0 ? 'CR' : 'DR'}</b></button>`).join('')}</div>`).join('') : '<p class="empty">No ledger found.</p>');
+};
+P.acc = async a => {
+  const x = acc(a.id), d = (t, v) => `<dt>${t}</dt><dd>${esc(v || '-')}</dd>`; if (!x) return none('This ledger was deleted.', 'toAcc', 'Open Ledger Master');
+  return `<section class="card"><span class="mute">${esc(x['ACCOUNT TYPE'])}</span><h2 style="font-size:1.5rem;overflow-wrap:anywhere">${esc(x['ACCOUNT NAME'])}</h2><div class="num" style="font:700 1.7rem/1.4 var(--head)">₹${money(Math.abs(x.balance))} ${x.balance < 0 ? 'CR' : 'DR'}</div><dl class="dl">${d('ID', x.ID)}${d('SR', x.SR)}${d('Effect', x.EFFECT)}${d('Opening', money(x['OPENING AMT']) + ' ' + x.BALANCE)}${d('Approval', x.APPROVAL)}${d('Monthly amount', x['MONTHLY AMT'] ? money(x['MONTHLY AMT']) : '')}${d('Checked SR', x['CHECKED SR'])}${d('Account no', x['ACCOUNT NO'])}${d('Other details', x['OTHER DETAILS'])}${d('Active', x.ACTIVE)}</dl></section>
+  <div class="row wrap">${can('ledger.view') ? `<button class="btn p g" data-act="led" data-id="${esc(x.ID)}">${ic('book')}Statement</button>` : ''}${can('accounts.edit') ? `<button class="btn g" data-act="editAcc">${ic('pen')}Edit</button>` : ''}${can('accounts.delete') ? `<button class="btn d g" data-act="delAcc">${ic('bin')}Delete</button>` : ''}</div>`;
+};
+P.account = async a => {
+  const x = a.a || {}, t = x['ACCOUNT TYPE'] || 'Expense', d = S.types[t];
+  return `<form id="af" class="card" novalidate><div class="grid2">${field('ID', `<input value="${esc(x.ID || 'Made automatically')}" disabled>`)}${field('Ledger name', `<input name="ACCOUNT NAME" maxlength="80" value="${esc(x['ACCOUNT NAME'])}">`, 1)}${field('Ledger type', `<select name="ACCOUNT TYPE">${Object.keys(S.types).map(k => `<option ${k === t ? 'selected' : ''}>${k}</option>`).join('')}</select>`, 1)}${field('Effect', `<select name="EFFECT">${S.effects.map(e => `<option ${e === (x.EFFECT || d.effect) ? 'selected' : ''}>${esc(e)}</option>`).join('')}</select>`, 1)}
+  ${field('Opening amount', `<input name="OPENING AMT" inputmode="decimal" value="${x['OPENING AMT'] || ''}" placeholder="0.00">`)}${group('Balance', seg('BALANCE', ['DR', 'CR'], x.BALANCE || d.side))}${group('Approval', seg('APPROVAL', ['YES', 'NO'], x.APPROVAL || 'NO'), 1)}${field('Monthly amount (pocket money)', `<input name="MONTHLY AMT" inputmode="decimal" value="${x['MONTHLY AMT'] || ''}" placeholder="0.00">`)}${field('Checked SR', `<input name="CHECKED SR" maxlength="40" value="${esc(x['CHECKED SR'])}">`)}${field('Account no', `<input name="ACCOUNT NO" maxlength="40" value="${esc(x['ACCOUNT NO'])}">`)}</div>${field('Other details', `<textarea name="OTHER DETAILS" maxlength="500">${esc(x['OTHER DETAILS'])}</textarea>`)}${x.ID ? group('Active', seg('ACTIVE', ['YES', 'NO'], x.ACTIVE || 'YES')) : ''}<p class="small mute" style="margin:0">Approval YES: every entry on this ledger waits on the Approvals page before it counts.</p></form><div class="row"><button class="btn g" data-act="back">Cancel</button><button class="btn p g" data-act="saveAcc">${ic('check')}Save</button></div>`;
+};
+
+/* ---- more ---- */
+P.more = async () => {
+  const t = (r, p, i, n) => (!r || can(r) ? `<button class="tile" data-go="${p}">${ic(i)}${n}</button>` : ''), work = t('accounts.view', 'accounts', 'users', 'Ledger Master') + t('ledger.view', 'ledger', 'book', 'Ledger statement') + t('reports.view', 'reports', 'scale', 'Trading, P&L, Balance Sheet') + t('recon.view', 'recon', 'bank', 'Reconciliation') + t('approve.create', 'upload', 'up', 'Upload bank Excel') + t('pocket.view', 'pocket', 'pot', 'Monthly pocket money');
+  return (work ? `<div class="tiles">${work}</div>` : '') + `<div class="sec"><h2>Manage</h2></div><div class="tiles">${admin() ? t('', 'cloud', 'cloud', 'Cloud Account') + t('', 'backup', 'save', 'Backup') + t('', 'users', 'users', 'Users and permission') : ''}${t('', 'studio', 'brush', 'Theme Studio')}${t('', 'security', 'lock', 'Security')}${t('', 'settings', 'gear', 'Settings')}${admin() ? t('', 'api', 'key', 'API for other apps') : ''}</div><button class="btn full d" style="margin-top:18px" data-act="logout">${ic('exit')}Log out</button><p class="small mute" style="text-align:center">Version ${VERSION}</p>`;
+};
+
+/* ---- Cloud Account ---- */
+let C = null;
+const gLink = (u, i, t) => (/^https:\/\/(docs|drive)\.google\.com\//.test(u || '') ? `<a class="btn" href="${esc(u)}" target="_blank" rel="noopener">${ic(i)}${t}</a>` : '');
+P.cloud = async () => {
+  C = await call('cloudInfo'); const url = C.url || server(), key = C.key || store.get('key') || '';
+  return `<section class="card"><div class="row"><span style="color:var(--link)">${ic('cloud')}</span><h2 class="g" style="font-size:1.2rem">Cloud Account</h2><span class="tag ok">Connected</span></div><p class="small mute">Last update ${esc(cloudAt)}. App version ${VERSION}, cloud version ${esc(C.version)}.</p>
+  ${field('Cloud web app link', `<input name="curl" type="url" value="${esc(url)}" placeholder="https://script.google.com/macros/s/.../exec">`)}${field('API key', `<span class="pw" style="display:block"><input type="password" name="ckey" autocomplete="off" spellcheck="false" value="${esc(key)}" placeholder="Tap Generate"><button type="button" class="ib" data-act="eye" aria-label="Show API key">${ic('eye')}</button></span>`)}
+  <p class="small mute">${C.inCode ? 'This key is written in Code.gs as APP_API_KEY.' : C.key ? 'This key is saved in your cloud. Phones connect only with it.' : 'No key is saved yet. Tap Generate, then Save.'}</p><div class="b2"><button class="btn g" data-act="cGen">${ic('key')}Generate</button><button class="btn p g" data-act="cSave">${ic('check')}Save</button><button class="btn g" data-act="cTest">${ic('sync')}Test</button><button class="btn g" data-act="copyKey">${ic('copy')}Copy key</button></div></section>
+  <section class="card"><h2 style="font-size:1.15rem">Add a phone</h2><p class="small mute">The phone gets the link and the key by itself. The user still needs an email and password.</p><div class="row wrap"><button class="btn g" data-act="cQr">${ic('qr')}QR code</button><button class="btn g" data-act="cCode">${ic('copy')}Device code</button></div></section>
+  <section class="card"><h2 style="font-size:1.15rem">Where data is saved</h2><p class="small mute">All entries and ledgers go into one Google Sheet in this Drive folder. Bill photos and backups go into folders beside it.</p>${field('Main folder (use / for sub-folders, or paste a folder link)', `<input name="sfolder" maxlength="300" value="${esc(C.store.folder)}" placeholder="Pocket Money/Data">`)}${field('Data file name', `<input name="sfile" maxlength="100" value="${esc(C.store.file)}">`)}<button class="btn p full" data-act="cPlace">${ic('check')}Save folder and name</button><div class="b2" style="margin-top:10px">${gLink(C.store.fileUrl, 'file', 'Open sheet')}${gLink(C.store.folderUrl, 'link', 'Open folder')}</div></section>
+  <section class="card"><h2 style="font-size:1.15rem;margin-bottom:4px">Cloud storage</h2><dl class="dl"><dt>Entries</dt><dd class="num">${C.entries}</dd><dt>Bank lines</dt><dd class="num">${C.lines}</dd><dt>Space used</dt><dd class="num">${C.used}%</dd></dl></section>`;
+};
+
+/* ---- Backup ---- */
+let K = null;
+P.backup = async () => {
+  K = await call('backupInfo'); const h = K.plan.hour, last = K.files[0];
+  return `<section class="card"><div class="row"><span style="color:var(--link)">${ic('save')}</span><span class="g"><b>${last ? 'Last backup ' + esc(dmy(last.at.slice(0, 10)) + ' ' + last.at.slice(11)) : 'No backup yet'}</b><br><span class="small mute">Ledgers, entries, bank lines, stock and reconciliation. Passwords and bill photos are not included.</span></span></div><button class="btn p full" style="margin-top:12px" data-act="bkNow">${ic('cloud')}Backup now to Cloud Account</button><div class="row wrap" style="margin-top:10px"><button class="btn g" data-act="bkXl">${ic('down')}Excel</button><button class="btn g" data-act="bkFile">${ic('down')}Backup file</button></div></section>
+  <section class="card"><h2 style="font-size:1.15rem;margin-bottom:12px">Automatic backup</h2>${group('How often', seg('bkm', [['OFF', 'Off'], ['DAILY', 'Every day'], ['WEEKLY', 'Every Sunday']], K.plan.mode))}<div class="grid2">${field('Time', `<select id="bkh">${Array.from({ length: 24 }, (_, i) => `<option value="${i}" ${i === h ? 'selected' : ''}>${i % 12 || 12} ${i < 12 ? 'AM' : 'PM'}</option>`).join('')}</select>`)}${field('Keep the last', `<select id="bkk">${[7, 15, 30, 60, 90].map(n => `<option value="${n}" ${n === K.plan.keep ? 'selected' : ''}>${n} backups</option>`).join('')}</select>`)}</div><button class="btn p full" data-act="bkPlan">Save</button></section>
+  <div class="sec"><h2>Backups in Cloud Account</h2><button class="btn s" data-act="bkUp">${ic('up')}Restore from file</button></div>${K.files.length ? `<div class="list">${K.files.map(f => `<div class="item"><span class="g"><b>${esc(dmy(f.at.slice(0, 10)))} ${esc(f.at.slice(11))}</b><br><span class="s">${esc((/\((.*)\)/.exec(f.name) || ['', ''])[1])}, ${Math.max(1, Math.round(f.size / 1024))} KB</span></span><button class="btn s" data-act="bkRestore" data-id="${esc(f.id)}" data-n="${esc(dmy(f.at.slice(0, 10)) + ' ' + f.at.slice(11))}">Restore</button></div>`).join('')}</div>` : '<p class="mute">Backups you make will be listed here.</p>'}`;
+};
+
+/* ---- Theme Studio ---- */
+let uiT; function setUi(k, v) { UI[k] = v; UI = cleanUi(UI); store.set('ui', JSON.stringify(UI)); applyUi(); clearTimeout(uiT); uiT = setTimeout(() => S.user && call('saveUi', { ui: UI }).catch(() => {}), 1500); }
+P.studio = async () => {
+  const sw = (k, t, s) => `<label class="item"><span class="g"><span class="t" style="display:block;white-space:normal">${t}</span><span class="s" style="white-space:normal">${s}</span></span><input type="checkbox" data-ui="${k}" ${UI[k] ? 'checked' : ''}></label>`;
+  return `<section class="pass"><span>Preview</span><div class="big num">₹12,450.00</div><div class="io"><span>In<b class="num">₹20,000</b></span><span>Out<b class="num">₹7,550</b></span></div><div class="pot">${POT(false)}</div></section>
+  <div class="sec"><h2>Theme</h2></div><div class="themes">${Object.entries(THEMES).map(([n, [b, a]]) => `<button class="th" data-act="theme" data-n="${n}" aria-pressed="${UI.theme === n}"><i style="background:${b};--a:${a}"></i>${n}</button>`).join('')}</div>
+  <div class="sec"><h2>Your own colours</h2></div><div class="card grid2">${field('Main colour', `<input type="color" data-ui="brand" value="${UI.brand}">`)}${field('Button colour', `<input type="color" data-ui="accent" value="${UI.accent}">`)}</div>
+  <div class="card">${group('Style', seg('look', [['minimal', 'Minimal'], ['bold', 'Bold']], UI.look))}${group('Light or dark', seg('mode', [['auto', 'Auto'], ['light', 'Light'], ['dark', 'Dark'], ['black', 'Black']], UI.mode))}${group('Background', seg('pattern', [['none', 'Plain'], ['dots', 'Dots'], ['rule', 'Lines'], ['glow', 'Glow']], UI.pattern))}<div class="grid2">${field('Corner roundness', `<input type="range" min="0" max="26" data-ui="radius" value="${UI.radius}">`)}${field('Text size', `<input type="range" min="14" max="20" data-ui="size" value="${UI.size}">`)}</div></div>
+  <div class="sec"><h2>Movement, sound and vibration</h2></div><div class="list">${sw('motion', 'Animations', 'Page and button movement')}${sw('coins', 'Coin effect', 'Coins fly when an entry is saved or approved')}${sw('sound', 'Sounds', 'Tap, save, approve, delete and error')}${sw('haptic', 'Vibration', 'A short buzz with each action, on phones')}</div><div class="card" style="margin-top:14px">${group('Sound style', seg('pack', ['Coins', 'Soft', 'Arcade'], UI.pack))}${field('Volume', `<input type="range" min="0" max="100" data-ui="volume" value="${UI.volume}">`)}<button class="btn full" data-act="testFx">Try sound and effect</button></div><button class="btn full" data-act="resetUi">Reset to default</button>`;
+};
+
+/* ---- security ---- */
+P.security = async () => {
+  const c = Lock.cfg(), log = admin() ? await call('auditLog') : [];
+  return `<div class="card"><div class="row"><span class="ic">${ic('lock')}</span><span class="g"><b>App lock</b><br><span class="small mute">${c ? 'On. A 4-digit PIN opens the app on this device.' : 'Off. Set a 4-digit PIN for this device.'}</span></span><button class="btn ${c ? '' : 'p'}" data-act="${c ? 'pinOff' : 'pinOn'}">${c ? 'Turn off' : 'Set PIN'}</button></div>${c ? `<div style="margin-top:14px">${group('Lock again after', seg('secs', [['0', 'At once'], ['30', '30 sec'], ['300', '5 min']], String(c.secs)))}${Lock.bio() ? `<label class="row"><span class="g">Use fingerprint or face</span><input type="checkbox" id="bio" ${c.bio ? 'checked' : ''}></label>` : ''}</div>` : ''}</div>
+  ${window.AndroidBridge && AndroidBridge.setSecure ? `<div class="card"><label class="row"><span class="g"><b>Block screenshots</b><br><span class="small mute">Also hides the app in recent apps</span></span><input type="checkbox" id="shot" ${store.get('shots') === 'yes' ? '' : 'checked'}></label></div>` : ''}
+  <form class="card" id="pf"><h2 style="font-size:1.15rem;margin-bottom:12px">Change password</h2>${field('Current password', '<input type="password" name="old" autocomplete="current-password">')}${field('New password (8 or more characters)', '<input type="password" name="new" autocomplete="new-password">')}<button type="button" class="btn p full" data-act="chPw">Change password</button></form><button class="btn full d" data-act="outAll">${ic('exit')}Log out from all devices</button>
+  ${log.length ? `<div class="sec"><h2>Activity log</h2></div><div class="tw" style="max-height:420px;overflow:auto"><table><tr><th>Time</th><th>User</th><th>Action</th><th>Details</th></tr>${log.map(x => `<tr><td class="num small">${esc(x.TIME)}</td><td class="small">${esc(x.USER)}</td><td class="small">${esc(x.ACTION)}</td><td class="small">${esc(x.DETAILS)}</td></tr>`).join('')}</table></div>` : ''}`;
+};
+
+/* ---- settings, users, API ---- */
+P.settings = async () => `<form class="card"><h2 style="font-size:1.15rem;margin-bottom:12px">Your profile</h2>${field('Name', `<input name="name" maxlength="60" value="${esc(S.user.NAME)}">`)}${field('Mobile number', `<input name="phone" type="tel" maxlength="20" value="${esc(S.user.PHONE)}">`)}${field('Email', `<input value="${esc(S.user.EMAIL)}" disabled>`)}<button type="button" class="btn p full" data-act="saveMe">Save profile</button></form>${admin() ? `<form class="card"><h2 style="font-size:1.15rem;margin-bottom:12px">Books</h2>${field('Name printed on reports', `<input name="BOOKS_NAME" maxlength="80" value="${esc(S.settings.BOOKS_NAME)}">`)}${field('Start VNO from (optional)', '<input name="NEXT_VNO" inputmode="numeric" placeholder="For example 1862">')}<p class="small mute">VNO is given by the Cloud Account, one after the other, and never repeats. Fill this only to continue from your old book.</p><button type="button" class="btn p full" data-act="saveBooks">Save</button></form>` : ''}`;
+P.users = async () => { const u = await call('listUsers'); S.users = u; return `<p class="mute small">A new user opens the app and taps New account. You then approve them here and choose what they may do.</p><div class="list">${u.map(x => `<button class="item" data-act="${x.ID === S.user.ID ? 'self' : 'openUser'}" data-id="${esc(x.ID)}"><span class="ic">${ic('users')}</span><span class="g"><span class="t" style="display:block">${esc(x.NAME)}</span><span class="s" style="display:block">${esc(x.EMAIL)}</span></span><span class="tag ${x.STATUS === 'ACTIVE' ? 'ok' : x.STATUS === 'BLOCKED' ? 'bad' : ''}">${x.STATUS === 'WAITING' ? 'Waiting' : x.STATUS === 'BLOCKED' ? 'Blocked' : x.ROLE === 'ADMIN' ? 'Admin' : 'User'}</span></button>`).join('')}</div>`; };
+const RIGHTS = [['view', 'View'], ['create', 'Create'], ['edit', 'Edit'], ['delete', 'Delete'], ['all', 'All']];
+const PRESET = { own: { entries: ['view', 'create', 'edit', 'delete'] }, see: { entries: ['view', 'all'], approve: ['view'], accounts: ['view'], ledger: ['view'], reports: ['view'], recon: ['view'], pocket: ['view'] }, full: null };
+P.access = async a => {
+  const u = S.users.find(x => x.ID === a.id), w = u.STATUS !== 'ACTIVE';
+  return `<section class="card"><b style="font-size:1.15rem">${esc(u.NAME)}</b><br><span class="mute small">${esc(u.EMAIL)}${u.PHONE ? ', ' + esc(u.PHONE) : ''}${u.LAST_LOGIN ? '<br>Last login ' + esc(u.LAST_LOGIN) : ''}</span><div style="margin-top:14px">${group('Role', seg('role', [['MEMBER', 'User'], ['ADMIN', 'Admin']], u.ROLE))}</div><div id="pb" class="${u.ROLE === 'ADMIN' ? 'hide' : ''}">${group('Quick choice', `<div class="row wrap"><button class="btn s" data-act="preset" data-p="own">Own entries only</button><button class="btn s" data-act="preset" data-p="see">View only</button><button class="btn s" data-act="preset" data-p="full">Everything</button></div>`)}
+  <div class="tw"><table class="perm"><tr><th>Form</th>${RIGHTS.map(r => `<th>${r[1]}</th>`).join('')}</tr>${Object.entries(S.modules).map(([m, [n, l]]) => `<tr><td>${esc(n)}</td>${RIGHTS.map(([r, t]) => `<td>${l.includes(r) ? `<label><input type="checkbox" data-perm="${m}.${r}" aria-label="${esc(n)}: ${t}" ${(u.access[m] || []).includes(r) ? 'checked' : ''}></label>` : ''}</td>`).join('')}</tr>`).join('')}</table></div><p class="small mute">All: also sees entries made by other people. In Approvals, Edit means approve and reject; without it, this user's entries wait for approval.</p></div><p class="small mute ${u.ROLE === 'ADMIN' ? '' : 'hide'}" id="ap2">An admin can do everything, including users, backup and Cloud Account.</p></section>
+  <div class="row wrap">${u.STATUS === 'BLOCKED' ? '' : `<button class="btn d g" data-act="usr" data-s="BLOCKED">${w ? 'Refuse' : 'Block'}</button>`}<button class="btn p g" data-act="usr" data-s="ACTIVE">${ic('check')}${u.STATUS === 'WAITING' ? 'Approve user' : w ? 'Unblock and save' : 'Save'}</button></div>`;
+};
+const setPerms = fn => $$('[data-perm]').forEach(c => { const [m, r] = c.dataset.perm.split('.'); c.checked = fn(m, r); });
+P.api = async () => { const k = await call('listApiKeys'); return `<div class="card">${field('Name', '<input name="kn" maxlength="40" placeholder="For example Tasker or Website">')}${group('What can this key do?', seg('ka', [['READ', 'Read only'], ['ENTRY', 'Add entries'], ['FULL', 'Both']], 'ENTRY'))}<button class="btn p full" data-act="mkKey">${ic('key')}Generate random API key</button><p class="small mute" style="margin-bottom:0">Entries from an "Add entries" key wait for your approval.</p></div>${k.length ? `<div class="list">${k.map(x => `<div class="item"><span class="g"><b>${esc(x.NAME)}</b><br><span class="s">Ends with ${esc(x.LAST4)}, ${{ READ: 'read only', ENTRY: 'add entries', FULL: 'read and add' }[x.ACCESS]}${x.LAST_USED ? ', last used ' + dmy(x.LAST_USED.slice(0, 10)) : ', not used yet'}</span></span><button class="btn s d" data-act="rmKey" data-id="${esc(x.ID)}">Remove</button></div>`).join('')}</div>` : '<p class="mute">No API keys yet.</p>'}`; };
+
+/* ===================== Actions ===================== */
+const D = {
+  genKey: () => { const i = $('[name=key]'); i.value = newKey(); i.type = 'text'; fx('ok'); toast('Key made. Tap Test and connect.'); },
+  back: () => (hist.length ? goBack() : go('home', {}, true)), retry: () => render(true), newEntry: () => { if (page === 'entry') hist.pop(); go('entry', {}); }, voice, scan, lockNow: () => Lock.show(), logout, eye: b => { const i = b.parentNode.querySelector('input'); i.type = i.type === 'password' ? 'text' : 'password'; },
+  openV: async b => { let v = VC[b.dataset.id]; if (!v && can('entries.all')) { const r = L && L.rows.find(x => x.id === b.dataset.id); v = keep((await call('listVouchers', { q: String(r.vno), from: r.date, to: r.date, limit: 1000 })).rows).find(x => x.ID === b.dataset.id); } if (v) go('view', { v }); else throw new Error('You do not have permission to open this entry'); },
+  editV: () => go('entry', { v: args.v }), copyV: () => { const v = args.v; go('entry', { v: { MODE: v.MODE, BOOK_ID: v.BOOK_ID, HEAD_ID: v.HEAD_ID, AMT: v.AMT, REMARK: v.REMARK, 'PAY BY': v['PAY BY'] } }); },
+  oneV: async b => { const no = !!b.dataset.no; await call('approveVouchers', { ids: [args.v.ID], reject: no }); args.v = Object.assign({}, args.v, { STATUS: no ? 'REJECTED' : 'APPROVED', APPROVED_BY: S.user.NAME }); delete VC[args.v.ID]; fx(no ? 'del' : 'approve'); if (!no) coins(); toast(no ? 'Entry rejected' : 'Entry approved'); await render(); },
+  cloudState: () => toast(cloudOn ? 'Cloud connected. Last update ' + cloudAt : 'Cloud not connected', !cloudOn),
+  led: b => go('ledger', { accountId: b.dataset.id, from: args.from, to: args.to }), add: () => step(100), minus: () => step(-100),
+  attach: async () => { const f = await source('Attach a file', 'A photo or PDF of the bill, up to 8 MB.'); if (f) { draftFile = await prepFile(f); $('#fn').textContent = f.name; } },
+  viewFile: async () => { const f = await call('attachment', { id: args.v.ID }); if (/^image\/(jpeg|png|webp|gif)$/.test(f.mime)) modal(`<h2>Attachment</h2><img alt="Attached bill" style="width:100%;border-radius:10px" src="data:${f.mime};base64,${f.b64}">`); else download(f.b64, f.name, f.mime); },
+  saveV: async () => {
+    const v = args.v || {}, p = { ID: v.ID, REQ_ID: reqId, SOURCE: v.SOURCE, FILE: draftFile, MODE: segVal('MODE'), BOOK_ID: $('[data-pick=BOOK_ID]').dataset.id, HEAD_ID: $('[data-pick=HEAD_ID]').dataset.id, AMT: Parse.num(val('AMT')) }; ['DATE', 'REMARK', 'PAY BY', 'MONTH', 'REF'].forEach(k => (p[k] = val(k)));
+    if (!(p.AMT > 0)) throw new Error('Enter the amount'); if (!p.BOOK_ID) throw new Error('Choose the book name'); if (!p.HEAD_ID) throw new Error('Choose the head'); if (!p.REMARK) throw new Error('Enter a remark');
+    const r = await call('saveVoucher', p); if (isBook(acc(p.BOOK_ID))) store.set('book', p.BOOK_ID); delete VC[r.ID]; const top = hist[hist.length - 1]; if (v.ID && top && top[0] === 'view') top[1] = { v: Object.assign({}, v, r) }; fx('ok'); if (!v.ID) coins(); toast(r.STATUS === 'PENDING' ? `VNO ${r.VNO} saved. Waiting for approval.` : `VNO ${r.VNO} saved`); D.back();
+  },
+  delV: async () => { if (!(await ask('Delete entry', `VNO ${args.v.VNO} of ${rs(args.v.AMT)} will be removed from all reports. Its number will not be used again.`, 'Delete', 1))) return; await call('deleteVoucher', { id: args.v.ID }); delete VC[args.v.ID]; fx('del'); toast('Entry deleted'); D.back(); },
+  filter: () => { Object.assign(args, { q: $('#q').value.trim(), from: $('#ff').value, to: $('#ft').value }); return render(); }, moreV: () => { args.limit = 1000; return render(); },
+  xlEntries: async () => { const r = await call('listVouchers', { ...args, limit: 1000 }), c = ['VNO', 'DATE', 'BOOK NAME', 'MODE', 'HEAD', 'PAY BY', 'AMT', 'REMARK', 'MONTH', 'REF', 'STATUS', 'ID']; await saveExcel([c].concat(r.rows.map(v => c.map(k => (k === 'DATE' ? dmy(v[k]) : v[k])))), 'Entries', [8, 12, 18, 10, 22, 14, 12, 40, 16, 18, 11, 11]); if (r.total > 1000) toast('Only the latest 1,000 entries were exported. Use dates to export the rest.'); },
+  selAll: () => { if (A.sel.size) A.sel.clear(); else (A.tab === 'bank' ? A.lines.filter(ready) : A.pend).forEach(x => A.sel.add(x.ID)); drawLines(); }, moreL: () => { A.shown += 60; drawLines(); },
+  unmatch: b => { const l = A.lines.find(x => x.ID === b.dataset.id); l.noMatch = true; l.HEAD_ID = ''; drawLines(); },
+  appL: async () => { const l = A.lines.filter(x => A.sel.has(x.ID)), bad = l.filter(x => !ready(x)).length; if (bad) throw new Error(`${bad} selected line${bad > 1 ? 's have' : ' has'} no head. Choose the head first.`); await sendLines(l.map(x => ({ id: x.ID, headId: x.HEAD_ID, voucherId: x.match && !x.noMatch ? x.match.id : '' }))); },
+  rejL: async () => { if (!(await ask('Reject bank lines', `${A.sel.size} lines will not be added to your books.`, 'Reject', 1))) return; await call('setLineStatus', { ids: [...A.sel], reject: true }); fx('del'); await render(); },
+  appV: async () => { const n = await call('approveVouchers', { ids: [...A.sel] }); A.sel.forEach(i => delete VC[i]); fx('approve'); coins(30); toast(n + ' entries approved'); await boot(); await render(); },
+  rejV: async () => { if (!(await ask('Reject entries', `${A.sel.size} entries will not be added to your books.`, 'Reject', 1))) return; await call('approveVouchers', { ids: [...A.sel], reject: true }); A.sel.forEach(i => delete VC[i]); fx('del'); await render(); },
+  xlLines: async () => { await saveExcel([['LINE ID', 'BANK', 'DATE', 'NARRATION', 'REF', 'WITHDRAWAL', 'DEPOSIT', 'HEAD', 'MATCH VNO', 'APPROVE']].concat(A.lines.map(l => [l.ID, l['BOOK NAME'], dmy(l.DATE), l.NARRATION, l.REF, l.WITHDRAWAL || '', l.DEPOSIT || '', accName(l.HEAD_ID), l.match ? l.match.vno : '', ''])), 'Approval_sheet', [10, 18, 12, 50, 18, 13, 13, 24, 11, 10]); toast('Fill HEAD, write YES or REJECT under APPROVE, then upload the file again'); },
+  file: () => openStatement(), import: async () => { const id = $('[data-pick=BANK]').dataset.id; if (!id) throw new Error('Choose the bank account'); const r = await call('importStatement', { bookId: id, fileName: up.name, lines: up.lines }); fx('ok'); toast(`${r.added} lines added${r.repeated ? `, ${r.repeated} repeated lines skipped` : ''}`); hist.pop(); go('approve', { tab: 'bank' }, true); },
+  range: () => { args.from = $('#rf').value; args.to = $('#rt').value; return render(); }, pdf: async b => { const r = await call('pdf', { ...args, type: b.dataset.type }); download(r.b64, r.name, r.mime); fx('ok'); },
+  xlLedger: () => saveExcel([[S.settings.BOOKS_NAME], ['Ledger Name: ' + L.name], [`FROM DATE: ${dmy(L.from)} TO DATE: ${dmy(L.to)}`], ['DATE', 'HEAD', 'VNO', 'REMARK', 'TYPE', 'DR', 'CR', 'RUN BAL'], ['', '', '', 'OPENING BALANCE', '', Math.max(L.opening, 0), Math.max(-L.opening, 0), L.opening], ...L.rows.map(r => [dmy(r.date), r.head, r.vno, r.remark, r.type, r.dr, r.cr, r.bal]), ['', '', '', 'SUB TOTAL', '', L.totalDr, L.totalCr, ''], ['', '', '', 'CLOSING BALANCE', '', Math.max(-L.closing, 0), Math.max(L.closing, 0), '']], 'Ledger_' + L.name.replace(/\W+/g, '_'), [12, 24, 8, 44, 11, 14, 14, 14]),
+  xlReport: () => { const r = R[args.kind], n = Math.max(r.left.length, r.right.length), rows = [[S.settings.BOOKS_NAME], [r.title], [`FROM DATE: ${dmy(R.from)} TO DATE: ${dmy(R.to)}`], [r.leftHead, 'AMOUNT', r.rightHead, 'AMOUNT']]; for (let i = 0; i < n; i++) { const a = r.left[i], b = r.right[i]; rows.push([a ? a.name : '', a ? a.amt : '', b ? b.name : '', b ? b.amt : '']); } rows.push(['TOTAL', r.totalLeft, 'TOTAL', r.totalRight]); return saveExcel(rows, r.title.replace(/\W+/g, '_'), [34, 15, 34, 15]); },
+  stock: async () => { const v = $('#stk').value.trim(); if (!v) throw new Error('Enter the stock value'); await call('saveStock', { date: args.to, amount: Parse.num(v) }); fx('ok'); toast('Closing stock saved'); await render(); },
+  reconGo: () => { args.date = $('#rd').value; const s = $('#rs').value.trim(); if (s) args.statementBalance = Parse.num(s); else delete args.statementBalance; return render(); }, reconSave: async () => { await call('saveReconciliation', args); fx(B.difference ? 'tap' : 'approve'); if (!B.difference) coins(); toast('Result saved'); await render(); },
+  fy: b => { args.fy = +b.dataset.y; return render(); }, payMonth: b => { const book = active().find(isBook), m = b.dataset.m; go('entry', { v: { MODE: 'PAYMENT', HEAD_ID: b.dataset.id, AMT: +b.dataset.amt || '', MONTH: m, REMARK: monthLabel(m), BOOK_ID: store.get('book') && acc(store.get('book')) ? store.get('book') : book && book.ID } }); }, toAcc: () => go('accounts'),
+  newAcc: () => go('account', {}), openAcc: b => go('acc', { id: b.dataset.id }), editAcc: () => go('account', { a: acc(args.id) }), saveAcc: async () => { const p = { ID: (args.a || {}).ID, BALANCE: segVal('BALANCE'), APPROVAL: segVal('APPROVAL'), ACTIVE: segVal('ACTIVE') || 'YES' }; ['ACCOUNT NAME', 'ACCOUNT TYPE', 'EFFECT', 'CHECKED SR', 'ACCOUNT NO', 'OTHER DETAILS'].forEach(k => (p[k] = val(k))); ['OPENING AMT', 'MONTHLY AMT'].forEach(k => (p[k] = Parse.num(val(k)))); await call('saveAccount', p); await boot(); fx('ok'); toast('Ledger saved'); D.back(); },
+  delAcc: async () => { if (!(await ask('Delete ledger', `${accName(args.id)} will be deleted. A ledger that has entries cannot be deleted; make it inactive instead.`, 'Delete', 1))) return; await call('deleteAccount', { id: args.id }); await boot(); fx('del'); D.back(); },
+  theme: b => { const [br, ac] = THEMES[b.dataset.n]; UI.theme = b.dataset.n; UI.look = b.dataset.n === 'Minimal' ? 'minimal' : 'bold'; UI.brand = br; setUi('accent', ac); return render(); }, testFx: () => { fx('ok'); coins(40); }, resetUi: () => { UI = cleanUi(null); setUi('theme', 'Minimal'); return render(); },
+  pinOn: async () => { const p = modal(`<h2>Set a PIN</h2>${field('4-digit PIN', '<input id="p1" type="password" inputmode="numeric" maxlength="4" autocomplete="off">')}${field('Same PIN again', '<input id="p2" type="password" inputmode="numeric" maxlength="4" autocomplete="off">')}<button class="btn p full" id="ps">Save PIN</button>`); $('#ps').onclick = () => run($('#ps'), async () => { const a = $('#p1').value; if (!/^\d{4}$/.test(a)) throw new Error('The PIN must be 4 digits'); if (a !== $('#p2').value) throw new Error('The two PINs are different'); const salt = uuid(); store.set('lock', JSON.stringify({ salt, hash: await Lock.hash(a, salt), secs: 30, bio: Lock.bio() })); closeModal(1); }); if (await p) { fx('ok'); toast('App lock is on'); shell(); await render(); } },
+  pinOff: async () => { if (await ask('Turn off app lock', 'Anyone who opens this device can then see your accounts.', 'Turn off', 1)) { store.set('lock', null); shell(); await render(); } },
+  chPw: async () => { await call('changePassword', { oldPassword: val('old'), password: val('new') }); fx('ok'); toast('Password changed. Other devices are logged out.'); $('#pf').reset(); }, outAll: async () => { if (await ask('Log out everywhere', 'You will need your password on every device, including this one.', 'Log out', 1)) { await call('logoutAll'); signedOut(); } },
+  saveMe: async () => { S.user = await call('saveProfile', { name: val('name'), phone: val('phone') }); fx('ok'); toast('Profile saved'); }, saveBooks: async () => { S.settings = await call('saveSettings', { BOOKS_NAME: val('BOOKS_NAME'), NEXT_VNO: val('NEXT_VNO') }); fx('ok'); toast('Saved'); await render(); },
+  self: () => toast('You cannot change your own access'), openUser: b => go('access', { id: b.dataset.id }), preset: b => { const p = PRESET[b.dataset.p]; setPerms((m, r) => !p || (p[m] || []).includes(r)); },
+  usr: async b => {
+    const access = {}, role = segVal('role'), u = S.users.find(x => x.ID === args.id); $$('[data-perm]:checked').forEach(c => { const [m, r] = c.dataset.perm.split('.'); (access[m] = access[m] || []).push(r); });
+    if (b.dataset.s === 'BLOCKED' && !(await ask('Block user', 'They are logged out and cannot log in.', 'Block', 1))) return; if (role === 'ADMIN' && u.ROLE !== 'ADMIN' && b.dataset.s === 'ACTIVE' && !(await ask('Make admin', 'An admin can see and change everything, including users and backup.', 'Make admin'))) return;
+    await call('updateUser', { id: u.ID, role, status: b.dataset.s, access }); fx('ok'); toast(b.dataset.s === 'BLOCKED' ? 'User blocked' : 'Permission saved'); D.back();
+  },
+  switchUser: async () => { const l = people(), p = modal(`<h2>Switch user</h2><div class="list">${l.map((m, i) => `<button class="item" data-i="${i}"><span class="ic">${ic('users')}</span><span class="g t">${esc(m)}</span></button>`).join('')}<button class="item" data-i="-1"><span class="ic">${ic('plus')}</span><span class="g t">Another user</span></button></div><button class="link" data-i="x">Clear this list</button>`); $('#modal .sheet').onclick = e => { const b = e.target.closest('[data-i]'); if (b) closeModal(b.dataset.i); }; const i = await p; if (i === undefined) return; if (i === 'x') { store.set('people', null); return auth('login', ''); } auth('login', l[i] || ''); ($('[name=password]') && l[i] ? $('[name=password]') : $('[name=email]')).focus(); },
+  scanQr: async () => { const f = await source('Scan QR code', 'Take a photo of the QR code on the admin screen, or choose a saved picture.', 1); if (!f) return; const [u, k] = Device.read(await readQr(f)); await connect(u, k); },
+  pasteCode: async () => { let t = ''; try { t = await navigator.clipboard.readText(); } catch (e) { /* typed below */ } if (!/PMC1\./.test(t)) { const p = modal(`<h2>Paste device code</h2><textarea id="dc" aria-label="Device code" placeholder="PMC1..."></textarea><button class="btn p full" id="dk" style="margin-top:10px">Connect</button>`); $('#dk').onclick = () => closeModal($('#dc').value); t = await p; if (!t) return; } const [u, k] = Device.read(t); await connect(u, k); },
+  copyKey: () => { const i = $('[name=key],[name=ckey]'); if (!i.value) throw new Error('Tap Generate first'); return copyText(i); },
+  cGen: async () => { const i = $('[name=ckey]'); if (i.value && !(await ask('Generate a new API key', 'After you save it, every phone must scan the new QR code.', 'Generate'))) return; i.value = newKey(); i.type = 'text'; fx('ok'); toast('New key made. Tap Save.'); },
+  cSave: async () => { const k = val('ckey'), u = val('curl'); if (!KEY_OK.test(k)) throw new Error('Tap Generate to make an API key'); if (u && !urlOk(u)) throw new Error('This is not a cloud link. It starts with https://script.google.com/ and ends with /exec'); await call('saveAppKey', { key: k }); store.set('key', k); if (u && u !== server()) await Device.save(u, k); fx('ok'); toast('Cloud Account saved'); await render(); },
+  cPlace: async () => { const folder = val('sfolder'), file = val('sfile'); if (folder !== C.store.folder && !(await ask('Move the data', `The data sheet, bill photos and backups move to the folder ${folder}. The app keeps working as before.`, 'Move'))) return; await call('saveStorage', { folder, file }); fx('ok'); toast('Folder and name saved'); await render(); },
+  cTest: async () => { const t = performance.now(), i = await call('appInfo'); fx('ok'); toast(`Cloud connected in ${((performance.now() - t) / 1000).toFixed(1)} seconds${i.version !== VERSION ? `. Cloud version is ${i.version}, app is ${VERSION}` : ''}`); },
+  cQr: () => showQr(cloudCode()), cCode: async () => { const c = cloudCode(); modal(`<h2>Device code</h2><p class="mute">Send it only to your own user. On their phone: Cloud Account, then Paste device code.</p><textarea readonly id="ky" aria-label="Device code">${esc(c)}</textarea><button class="btn p full" id="kc" style="margin-top:10px">${ic('copy')}Copy</button>`); $('#kc').onclick = () => copyText($('#ky')); },
+  bkNow: async () => { await call('backupNow'); fx('approve'); coins(20); toast('Backup saved in your Cloud Account'); await render(); }, bkPlan: async () => { await call('saveBackup', { mode: segVal('bkm'), hour: +$('#bkh').value, keep: +$('#bkk').value }); fx('ok'); toast('Automatic backup saved'); await render(); },
+  bkFile: async () => { const d = await call('backupData'); download(btoa(unescape(encodeURIComponent(JSON.stringify(d)))), 'PocketMoney_backup_' + d.at.slice(0, 10) + '.json', 'application/json'); },
+  bkXl: async () => { const d = await call('backupData'), X = await excel(), wb = X.utils.book_new(); Object.entries(d.tables).forEach(([n, t]) => { const keep = t.cols.map((c, i) => (/_ID$|^SIG$|^BATCH$/.test(c) ? -1 : i)).filter(i => i >= 0); X.utils.book_append_sheet(wb, X.utils.aoa_to_sheet([keep.map(i => t.cols[i])].concat(t.rows.map(r => keep.map(i => r[i])))), n === 'Accounts' ? 'Ledger Master' : n === 'Vouchers' ? 'Entries' : n); }); download(X.write(wb, { type: 'base64', bookType: 'xlsx' }), 'PocketMoney_' + d.at.slice(0, 10) + '.xlsx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'); },
+  bkRestore: async b => { if (!(await ask('Restore backup', `All ledgers and entries go back to how they were on ${b.dataset.n}. Entries made after that are removed. A backup of the books as they are now is made first.`, 'Restore', 1))) return; await restored(await call('restoreBackup', { id: b.dataset.id })); },
+  bkUp: async () => { const f = await getFile('.json,application/json'); if (!f) return; let d; try { d = JSON.parse(await f.text()); } catch (e) { throw new Error('This is not a backup file of this app'); } if (!(await ask('Restore from file', `All ledgers and entries are replaced by the backup of ${esc(String(d.at || 'unknown date'))}. A backup of the books as they are now is made first.`, 'Restore', 1))) return; await restored(await call('restoreBackup', { data: d })); },
+  mkKey: async () => { const r = await call('createApiKey', { name: val('kn'), access: segVal('ka') }); fx('ok'); modal(`<h2>Your new API key</h2><p>Copy it now. It is shown only once.</p><textarea readonly id="ky" style="font-family:monospace">${esc(r.key)}</textarea><button class="btn p full" id="kc" style="margin-top:10px">Copy key</button>`); $('#kc').onclick = () => copyText($('#ky')); await render(); },
+  rmKey: async b => { if (await ask('Remove API key', 'Anything that uses this key stops working at once.', 'Remove', 1)) { await call('revokeApiKey', { id: b.dataset.id }); fx('del'); await render(); } }
+};
+const cloudCode = () => { const u = C.url || server(), k = C.key || store.get('key'); if (!urlOk(u || '')) throw new Error('Paste the cloud web app link (it ends with /exec) and save it first'); if (!KEY_OK.test(k || '')) throw new Error('Generate and save an API key first'); return Device.make(u, k); };
+async function restored(r) { Object.keys(VC).forEach(k => delete VC[k]); await boot(); fx('ok'); toast(`Restored ${r.entries} entries`); await render(); }
+function step(n) { const i = $('[name=AMT]'); i.value = Math.max(0, Parse.num(i.value) + n) || ''; }
+
+document.addEventListener('click', e => {
+  const b = e.target.closest('button,[data-act]'); if (!b) return;
+  if (b.classList.contains('btn') && !calm()) { const r = b.getBoundingClientRect(), s = Math.max(r.width, r.height) * 2, i = document.createElement('i'); i.className = 'rip'; i.style.cssText = `width:${s}px;height:${s}px;left:${e.clientX - r.left - s / 2}px;top:${e.clientY - r.top - s / 2}px`; b.append(i); setTimeout(() => i.remove(), 520); }
+  if ('close' in b.dataset) return closeModal(); const sg = b.closest('[data-seg]');
+  if (sg) { $$('button', sg).forEach(x => x.setAttribute('aria-pressed', x === b)); fx('tap'); const k = sg.dataset.seg, v = b.value; if (k === 'MODE') labels(); if (['mode', 'pattern', 'pack', 'look'].includes(k)) { setUi(k, v); if (k === 'pack') fx('ok'); } if (k === 'status') { args.status = v; D.filter(); } if (k === 'tab') { A.tab = v; A.sel.clear(); drawLines(); } if (k === 'kind') { args.kind = v; render(); } if (k === 'role') { $('#pb').classList.toggle('hide', v === 'ADMIN'); $('#ap2').classList.toggle('hide', v !== 'ADMIN'); } if (k === 'secs') store.set('lock', JSON.stringify(Object.assign(Lock.cfg(), { secs: +v }))); return; }
+  if (b.dataset.pick) { fx('tap'); return pickFor(b); } if (b.dataset.go) { fx('tap'); if (b.closest('#nav')) hist = page === 'home' || b.dataset.go === 'home' ? [] : [['home', {}]]; if (b.closest('#nav')) return go(b.dataset.go, {}, b.dataset.go === 'home' || page !== 'home'); return go(b.dataset.go, {}); }
+  const f = D[b.dataset.act]; if (f) { if (!['saveV', 'delV'].includes(b.dataset.act)) fx('tap'); run(b, () => f(b)); }
+});
+document.addEventListener('change', e => {
+  const t = e.target; if (t.dataset.ui) { if (t.type === 'color') UI.theme = 'My colours'; setUi(t.dataset.ui, t.type === 'checkbox' ? t.checked : t.value); if (['sound', 'volume', 'haptic'].includes(t.dataset.ui)) fx('ok'); if (t.dataset.ui === 'coins' && t.checked) coins(); }
+  if (t.dataset.sel) { t.checked ? A.sel.add(t.dataset.sel) : A.sel.delete(t.dataset.sel); fx('pin'); drawLines(); }
+  if (t.dataset.clear) run(t, async () => { try { await call('setCleared', { bookId: B.bookId, ids: [t.dataset.clear], on: t.checked, date: B.date }); fx('tap'); } finally { await render(); } });
+  if (t.dataset.col) { up.map[t.dataset.col] = +t.value; drawUp(); $('#up details').open = true; } if (t.id === 'hr') { up.at = Math.max(0, +t.value - 1); up.map = Parse.guess(up.rows[up.at] || []); drawUp(); }
+  if (t.dataset.perm) { const [m, a] = t.dataset.perm.split('.'); if (a === 'view' && !t.checked) $$(`[data-perm^="${m}."]`).forEach(x => (x.checked = false)); if (a !== 'view' && t.checked) $(`[data-perm="${m}.view"]`).checked = true; fx('pin'); }
+  if (t.name === 'ACCOUNT TYPE') { const d = S.types[t.value]; $('[name=EFFECT]').value = d.effect; $$('[data-seg=BALANCE] button').forEach(x => x.setAttribute('aria-pressed', x.value === d.side)); } if (t.name === 'DATE' && page === 'entry' && !(args.v && args.v.MONTH) && t.value) $('[name=MONTH]').value = t.value.slice(0, 7);
+  if (t.id === 'bio') store.set('lock', JSON.stringify(Object.assign(Lock.cfg(), { bio: t.checked }))); if (t.id === 'shot') { store.set('shots', t.checked ? null : 'yes'); AndroidBridge.setSecure(t.checked); }
+});
+let lqT; document.addEventListener('input', e => { if (e.target.id === 'lq') { clearTimeout(lqT); const v = e.target.value; lqT = setTimeout(async () => { args.q = v; await render(); const i = $('#lq'); if (i) { i.focus(); i.setSelectionRange(v.length, v.length); } }, 350); } const k = e.target.dataset && e.target.dataset.ui; if (k && (e.target.type === 'range' || e.target.type === 'color')) { UI[k] = e.target.value; UI = cleanUi(UI); applyUi(); } });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); if (e.key === 'Enter' && e.target.id === 'q') D.filter(); });
+document.addEventListener('submit', e => e.preventDefault());
+
+(async () => {
+  if (window.AndroidBridge && AndroidBridge.setSecure) AndroidBridge.setSecure(store.get('shots') !== 'yes');
+  if (!urlOk(server())) return auth('cloud');
+  if (S.token) { Lock.show(); try { return await enterApp(); } catch (e) { if ($('#cloudBox')) return toast(e.message, true); if (S.token) { $('#root').innerHTML = `<div class="empty"><p>${esc(e.message)}</p><button class="btn p" id="again">Try again</button></div>`; $('#again').onclick = () => location.reload(); return; } } }
+  if (!$('.auth')) { auth('login'); try { const i = await call('appInfo'); if (!i.hasUsers) auth('register'); if (i.version !== VERSION) toast('The cloud code is an older version. Paste the new Code.gs and deploy it.', true); } catch (e) { toast(e.message, true); } }
+})();
+
+</script>
+</body>
+</html>
