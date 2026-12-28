@@ -470,7 +470,7 @@ function setCloud(on) { cloudOn = on; if (on) cloudAt = new Date().toLocaleStrin
  * Every page that only reads is shown at once from the last answer, and then checked with the cloud.
  * The copies live in this browser or phone until log out. A saved entry never comes from here: writes always go to the cloud. */
 const READS = new Set(['bootstrap', 'home', 'listVouchers', 'statementLines', 'ledger', 'finalAccounts', 'reconciliation', 'pocketMoney', 'listUsers', 'dashboard', 'cloudInfo', 'backupInfo', 'listApiKeys', 'listPdfs', 'systemCheck', 'auditSearch']);
-const QUIET = new Set(['dataVersion', 'cloudFiles', 'renewCopies', 'logProblem', 'recordHistory', 'auditSearch', 'dataCheck', 'problems', 'closeProblem', 'saveCheck', 'saveUi', 'pdf', 'batch', 'appInfo', 'attachment', 'scan', 'backupNow', 'systemCheck', 'cloudInfo', 'backupInfo', 'auditLog', 'listApiKeys', 'listPdfs', 'savedPdf', 'backupData']);
+const QUIET = new Set(['separateFiles', 'dataVersion', 'cloudFiles', 'renewCopies', 'logProblem', 'recordHistory', 'auditSearch', 'dataCheck', 'problems', 'closeProblem', 'saveCheck', 'saveUi', 'pdf', 'batch', 'appInfo', 'attachment', 'scan', 'backupNow', 'systemCheck', 'cloudInfo', 'backupInfo', 'auditLog', 'listApiKeys', 'listPdfs', 'savedPdf', 'backupData']);
 const MISS = new Error('not saved yet'), KEEP = new Error('keep what is shown');
 let CA = new Map(), quick = null, lastWrite = 0, oldCloud = false, snapT; const flying = {};
 const keyOf = (a, p) => a + JSON.stringify(Object.keys(p || {}).filter(k => p[k] !== undefined && p[k] !== '').sort().map(k => [k, p[k]]));
@@ -589,7 +589,7 @@ function pullMore(wait) {
   }, wait);
 }
 
-const VERSION = '2.5';
+const VERSION = '2.6';
 /** Device code and QR code hold the cloud link and the API key, so a phone connects without typing. */
 const Device = {
   make: (url, key) => 'PMC1.' + btoa(JSON.stringify([url, key])).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''),
@@ -783,7 +783,7 @@ async function enterApp(first) {
   (async () => {
     try {
       if (saved) { const mine = () => JSON.stringify([S.user.NAME, S.user.ROLE, S.user.access]), was = mine(); updating(true); const ok = await fetchFirst(true); updating(false); if (ok && S.user) { useBoot(read('bootstrap')); if (mine() !== was) { shell(); hist = []; page = 'home'; args = {}; } if (page === 'home') await render(false, true); } }
-      if (oldCloud || S.version !== VERSION) toast(`Update needed: the cloud code is version ${S.version || '1.0'}, this app is ${VERSION}. Paste the new Code.gs and deploy it.`, true); if (!oldCloud && S.user) { await pull(ahead()); pullMore(600); }
+      if (oldCloud || S.version !== VERSION) toast(`Update needed: the cloud code is version ${S.version || '1.0'}, this app is ${VERSION}. Paste the new Code.gs and deploy it.`, true); if (!oldCloud && S.user) { split(); await pull(ahead()); pullMore(600); }
     } catch (e) { updating(false); if (S.user && saved) toast(e.net ? 'No connection. Showing the last saved data.' : e.message, true); }
   })();
 }
@@ -1320,7 +1320,7 @@ P.cloud = async () => {
   ${field('Cloud web app link', `<input name="curl" type="url" autocomplete="off" value="${esc(url)}" placeholder="https://script.google.com/macros/s/.../exec">`)}${field('API key', `<span class="pw" style="display:block"><input type="text" class="mask" name="ckey" autocomplete="off" spellcheck="false" value="${esc(key)}" placeholder="Tap Generate"><button type="button" class="ib" data-act="eye" aria-label="Show API key">${ic('eye')}</button></span>`)}
   <p class="small mute">${C.inCode ? 'This key is written in Code.gs as APP_API_KEY.' : C.key ? 'This key is saved in your cloud. Phones connect only with it.' : 'No key is saved yet. Tap Generate, then Save.'}</p><div class="b2"><button class="btn g" data-act="cGen">${ic('key')}Generate</button><button class="btn p g" data-act="cSave">${ic('check')}Save</button><button class="btn g" data-act="cTest">${ic('sync')}Test</button><button class="btn g" data-act="copyKey">${ic('copy')}Copy key</button></div></section>
   <section class="card"><h2 style="font-size:1.15rem">Add a phone</h2><p class="small mute">The phone gets the link and the key by itself. The user still needs an email and password.</p><div class="row wrap"><button class="btn g" data-act="cQr">${ic('qr')}QR code</button><button class="btn g" data-act="cCode">${ic('copy')}Device code</button></div></section>
-  ${admin() ? `<section class="card"><h2 style="font-size:1.15rem">Where data is saved</h2><p class="small mute">${C.files ? `Every table has its own Google Sheet: ${C.files} files in this Drive folder.` : 'All tables are still in one Google Sheet. Run <b>setup</b> once in Apps Script to give each table its own file.'} Bill photos, PDF reports and backups go into folders beside them.</p>${field('Main folder (use / for sub-folders, or paste a folder link)', `<input name="sfolder" maxlength="300" value="${esc(C.store.folder)}" placeholder="Pocket Money/Data">`)}${C.files ? field('File name prefix', `<input name="spre" maxlength="60" value="${esc(C.prefix)}">`) + `<p class="small mute">Files will be named: <b id="spx" style="white-space:pre">${esc(C.prefix)}Entries</b></p>` : ''}${field(C.files ? 'Name of the sheet with the list of files' : 'Data file name', `<input name="sfile" maxlength="100" value="${esc(C.store.file)}">`)}<button class="btn p full" data-act="cPlace">${ic('check')}Save names in Drive</button><div class="b2" style="margin-top:10px">${gLink(C.store.fileUrl, 'file', C.files ? 'File list' : 'Open sheet')}${gLink(C.store.folderUrl, 'link', 'Open folder')}</div></section>` : ''}
+  ${admin() ? `<section class="card"><h2 style="font-size:1.15rem">Where data is saved</h2><p class="small mute">${C.files ? `Every table has its own Google Sheet: ${C.files} files in this Drive folder.` : 'All tables are still in one Google Sheet. Open Cloud files below to give each table its own file.'} Bill photos, PDF reports and backups go into folders beside them.</p>${field('Main folder (use / for sub-folders, or paste a folder link)', `<input name="sfolder" maxlength="300" value="${esc(C.store.folder)}" placeholder="Pocket Money/Data">`)}${C.files ? field('File name prefix', `<input name="spre" maxlength="60" value="${esc(C.prefix)}">`) + `<p class="small mute">Files will be named: <b id="spx" style="white-space:pre">${esc(C.prefix)}Entries</b></p>` : ''}${field(C.files ? 'Name of the sheet with the list of files' : 'Data file name', `<input name="sfile" maxlength="100" value="${esc(C.store.file)}">`)}<button class="btn p full" data-act="cPlace">${ic('check')}Save names in Drive</button><div class="b2" style="margin-top:10px">${gLink(C.store.fileUrl, 'file', C.files ? 'File list' : 'Open sheet')}${gLink(C.store.folderUrl, 'link', 'Open folder')}</div></section>` : ''}
   <section class="card"><h2 style="font-size:1.15rem;margin-bottom:4px">Cloud files</h2><dl class="dl"><dt>Entries</dt><dd class="num">${C.entries}</dd><dt>Bank lines</dt><dd class="num">${C.lines}</dd><dt>Files</dt><dd class="num">${C.files || 1}</dd></dl><button class="btn full" style="margin-top:10px" data-go="files">${ic('file')}See all files, rows and space</button></section>`;
 };
 
@@ -1328,8 +1328,25 @@ P.cloud = async () => {
 let FL = [];
 const fDiff = f => (f.app === null || f.sheet === null ? '' : f.app - f.sheet), pct = f => f.cells / f.limit * 100;
 const fState = f => (f.error ? [f.error, 'out', 'warn'] : fDiff(f) ? (f.copy ? ['Renewed within 10 min', 'wn', 'sync'] : ['Different', 'out', 'warn']) : pct(f) > 80 ? ['Almost full', 'wn', 'warn'] : [f.copy ? 'Copy, same' : 'Same', 'in', 'check']);
+/* The cloud makes the files in small steps. This starts by itself when an admin opens the app, and can be tried again here. */
+let SP = { run: false, made: 0, of: 16, err: '' };
+async function split() {
+  if (SP.run || !admin() || S.split !== false) return; SP = { run: true, made: 0, of: 16, err: '' }; const who = S.token; drawSplit(); toast('Making a separate Google Sheet for each table. You can keep working.'); let lost = 0;
+  try {
+    for (;;) {
+      let r; try { r = await send('separateFiles', {}, true); lost = 0; } catch (e) { if (S.token !== who || ++lost > 4 || !(e.net || /busy|too many|Service|timed out/i.test(e.message))) throw e; await new Promise(z => setTimeout(z, 3000 * lost)); continue; }
+      if (S.token !== who) return; SP.made = r.made; SP.of = r.of; if (r.done) break; drawSplit();
+    }
+    S.split = true; lastWrite = Date.now(); FL = []; fx('approve'); toast(SP.of + ' Google Sheets are ready in your Drive folder'); pull([['dataVersion', {}], ['bootstrap', {}], ['home', {}]]).catch(() => 0);
+  } catch (e) { SP.err = e.message; toast('Separate files: ' + e.message, true); } finally { SP.run = false; if (page === 'files') { if (S.split) render(); else drawSplit(); } }
+}
+function drawSplit() {
+  const b = $('#fsum'); if (page !== 'files' || !b) return; const last = SP.run && SP.made >= SP.of;
+  b.innerHTML = `<div class="row"><span class="mark ${SP.err ? 'bad' : ''}">${ic(SP.err ? 'warn' : 'file')}</span><span class="g"><b style="font-size:1.12rem">${SP.run ? (last ? 'Moving the data and comparing every value' : `Making files: ${SP.made} of ${SP.of}`) : 'All tables are still in one Google Sheet'}</b><br><span class="small mute">${SP.err ? '<span class="out">' + esc(SP.err) + '</span><br>Nothing is lost. It goes on where it stopped.' : SP.run ? 'This takes 1 to 3 minutes. You can use the app meanwhile, but keep it open.' : admin() ? 'Give each table its own file in the Drive folder.' : 'An admin has to open the app once to separate them.'}</span></span></div>${SP.run ? `<div class="hb" style="--w:${Math.max(4, SP.made / SP.of * (last ? 95 : 90))}%;--c:var(--accent);margin-top:12px"><u class="m"><i></i></u></div>` : admin() ? `<button class="btn p full" style="margin-top:14px" data-act="split">${ic('file')}${SP.err ? 'Try again' : 'Make separate files now'}</button>` : ''}`;
+}
 P.files = async () => `<div class="card" id="fsum"><div class="row"><span class="ic">${ic('sync')}</span><span class="g"><b>Counting the rows</b><br><span class="small mute">In the app and in Google Drive</span></span></div></div><div id="ftab"></div>`;
 P.files.after = async () => {
+  if (S.split === false) return drawSplit();
   if (FL.length) drawFiles(); const of = 4, seen = FL.slice(), run1 = (P.files.run = {}); let bad = ''; FL = seen;
   await Promise.all([0, 1, 2, 3].map(async part => { try { (await call('cloudFiles', { part, of }, true)).forEach(f => (seen[f.i] = f)); } catch (e) { bad = /Unknown action/.test(e.message) ? 'Paste the new Code.gs and deploy it to see the files.' : e.message; } if (page === 'files' && P.files.run === run1 && $('#ftab')) drawFiles(); }));
   if (page !== 'files' || P.files.run !== run1 || !$('#fsum')) return; const l = seen.filter(Boolean), wrong = l.filter(f => fState(f)[1] === 'out').length, wait = l.some(f => f.copy && fDiff(f));
@@ -1413,7 +1430,7 @@ const D = {
     modal(`<h2>Sync</h2><div class="list" style="margin-bottom:12px">${line(cloudOn ? 'check' : 'warn', cloudOn ? 'in' : 'out', cloudOn ? 'Cloud connected' : 'Cloud not connected', 'Last sync ' + esc(cloudAt || 'not yet') + '. <span id="snext">' + nextSync() + '</span>')}${line(bad ? 'warn' : 'up', bad ? 'out' : n ? 'wn' : 'in', n ? n + (n > 1 ? ' changes to send' : ' change to send') : 'Everything is in the cloud', bad ? bad + ' refused by the cloud. Open the home page to repair.' : n ? 'Sent by itself' : 'Nothing is waiting on this device')}${line(old ? 'warn' : 'check', old ? 'wn' : 'in', old ? 'Versions are different' : 'Up to date', `App ${VERSION}, cloud ${esc(S.version)}${old ? (+S.version < +VERSION ? '. Paste the new Code.gs and deploy a new version.' : '. Refresh this page or install the new app.') : ''}`)}<label class="item"><span class="g"><b>Load latest data every</b></span><span style="width:110px">${syncPick()}</span></label></div><button class="btn p full" id="syn">${ic('sync')}Sync now</button>${tech() ? `<div class="row" style="margin-top:10px"><button class="btn g" data-go="files">${ic('file')}Cloud files</button><button class="btn g" data-go="cloud">${ic('cloud')}Cloud Account</button></div>` : ''}`);
     $('#syn').onclick = async e => run(e.currentTarget, async () => { await sendOut(); const t = Date.now(); await D.sync(); closeModal(); fx('ok'); toast('Synced in ' + ((Date.now() - t) / 1000).toFixed(1) + ' s'); });
   },
-  openBad, filesXl: () => saveExcel([['FILE', 'APP', 'SHEET', 'DIFF', 'CELLS USED', 'CELL LIMIT', 'SIZE KB', 'CREATED', 'CHANGED', 'STATUS'], ...FL.filter(Boolean).map(f => [f.name, f.app === null ? '' : f.app, f.sheet === null ? '' : f.sheet, fDiff(f), f.cells, f.limit, Math.round(f.size / 1024), f.created, f.changed, fState(f)[0]])], 'Cloud_files', [34, 9, 9, 8, 12, 12, 10, 18, 18, 40]),
+  split: () => { split(); }, openBad, filesXl: () => saveExcel([['FILE', 'APP', 'SHEET', 'DIFF', 'CELLS USED', 'CELL LIMIT', 'SIZE KB', 'CREATED', 'CHANGED', 'STATUS'], ...FL.filter(Boolean).map(f => [f.name, f.app === null ? '' : f.app, f.sheet === null ? '' : f.sheet, fDiff(f), f.cells, f.limit, Math.round(f.size / 1024), f.created, f.changed, fState(f)[0]])], 'Cloud_files', [34, 9, 9, 8, 12, 12, 10, 18, 18, 40]),
   filesFix: async () => { await call('fixData', { what: 'copy' }); await call('renewCopies').catch(() => 0); fx('ok'); toast('Copies renewed'); await render(); },
   led: b => go('ledger', { accountId: b.dataset.id, from: args.from, to: args.to }), add: () => step(100), minus: () => step(-100),
   attach: async () => { const f = await source('Attach a file', 'A photo or PDF of the bill, up to 8 MB.'); if (f) { draftFile = await prepFile(f); $('#fn').textContent = f.name; } },
