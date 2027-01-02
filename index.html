@@ -66,7 +66,7 @@ input[type=checkbox]{width:22px;height:22px;min-height:0;accent-color:var(--acce
 .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));column-gap:14px}
 .seg{display:flex;gap:4px;background:var(--card2);border:1px solid var(--line);border-radius:calc(var(--r)*.8);padding:4px}.seg button{flex:1;min-height:42px;border-radius:calc(var(--r)*.6);font-weight:600;font-size:.92rem;padding:4px 6px;color:var(--mute);transition:background-color .2s,color .2s}
 .seg button[aria-pressed=true]{background:var(--brand);color:var(--on-brand)}html.dark .seg button[aria-pressed=true]{background:var(--accent);color:var(--on-accent)}@media(max-width:380px){.seg button{font-size:.8rem;padding:4px 2px}}
-.list{background:var(--card);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;box-shadow:var(--shadow)}
+.list{position:relative;background:var(--card);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;box-shadow:var(--shadow)}
 .item{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:11px 13px;border-bottom:1px solid var(--line);min-height:58px;transition:transform .12s}.item:last-child{border:0}
 .item .t{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.item .g{flex:1;min-width:0}.item .s{font-size:.86rem;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ic{width:40px;height:40px;border-radius:calc(var(--r)*.8);display:grid;place-items:center;flex:none;background:var(--card2)}
@@ -173,6 +173,12 @@ main.enter>*{animation:slide .22s backwards cubic-bezier(.2,.8,.3,1)}main.enter>
 .shake{animation:shake .3s}.coin{animation:drop 2.6s infinite}.potb{animation:squash 2.6s infinite;transform-origin:50% 100%;transform-box:fill-box}
 html.still *,html.still *::before,html.still *::after{animation:none!important;transition:none!important}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+/* gestures */
+main{touch-action:pan-y pinch-zoom;min-height:calc(100dvh - 70px)}html.top main{touch-action:pan-down pinch-zoom}html{overscroll-behavior-y:none}.item,.item *{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.item.sw{position:relative;transition:none;background:var(--card)}.item.sw.back{transition:transform .18s}.item.sw::before,.item.sw::after{position:absolute;top:0;bottom:0;width:100%;display:flex;align-items:center;font-weight:600;padding:0 18px;color:#fff}
+.item.sw::before{content:attr(data-r);right:100%;justify-content:flex-end;background:#0b6b43}.item.sw::after{content:attr(data-l);left:100%;background:#b3202f}.item.sw.edit::before{background:#1d4fbf}
+#pull{position:fixed;z-index:60;left:50%;top:calc(env(safe-area-inset-top) + 56px);width:44px;height:44px;margin-left:-22px;border-radius:50%;display:grid;place-items:center;background:var(--card);color:var(--link);border:1px solid var(--line);box-shadow:var(--shadow);opacity:0;pointer-events:none}#pull.busy svg{animation:spin 1s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
+.says{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 14px}.says button{font-size:.84rem;padding:7px 11px;border-radius:99px;background:var(--card2);border:1px solid var(--line)}
 </style>
 </head>
 <body>
@@ -188,10 +194,12 @@ const shiftDay = (iso, n) => new Date(Date.parse(iso + 'T00:00:00Z') + n * 864e5
 const monIdx = s => MON.findIndex(m => m.slice(0, 3) === String(s).slice(0, 3).toLowerCase());
 
 /* Hindi words in Devanagari -> the Latin words used below */
-const DEV = { 'पेट्रोल':'petrol','डीजल':'diesel','दूध':'milk','सब्जी':'sabzi','सब्ज़ी':'sabzi','किराना':'kirana','खाना':'khana','खाने':'khana','नाश्ता':'nashta','चाय':'chai','राशन':'ration','कैश':'cash','नकद':'cash','बैंक':'bank','सैलरी':'salary','वेतन':'salary','तनख्वाह':'salary',
+const DEV = { 'पेट्रोल':'petrol','डीजल':'diesel','दूध':'milk','सब्जी':'sabzi','सब्ज़ी':'sabzi','किराना':'kirana','खाना':'khana','खाने':'khana','नाश्ता':'nashta','चाय':'chai','राशन':'ration','कैश':'cash','केश':'cash','रोकड':'cash','नकद':'cash','बैंक':'bank','सैलरी':'salary','वेतन':'salary','तनख्वाह':'salary',
   'ब्याज':'interest','दवाई':'medicine','दवा':'medicine','डॉक्टर':'doctor','स्कूल':'school','फीस':'fees','किताब':'books','कपड़े':'kapde','जूते':'shoes','बिजली':'bijli','मोबाइल':'mobile','रिचार्ज':'recharge','फिल्म':'movie','परिवार':'family','घर':'ghar','पॉकेट':'pocket','मनी':'money','जेब':'jeb','खर्च':'kharch',
   'इंडस':'indus','इंडसइंड':'indusind','आईसीआईसीआई':'icici','एचडीएफसी':'hdfc','एसबीआई':'sbi','आज':'aaj','कल':'kal','परसों':'parso','मिला':'mila','मिले':'mile','मिली':'mili','आया':'aaya','आए':'aaye','आई':'aayi','जमा':'jama','निकाला':'nikala','निकाले':'nikale','ट्रांसफर':'transfer','एटीएम':'atm','यूपीआई':'upi','रुपये':'rupees','रुपए':'rupees','रुपया':'rupees','रूपये':'rupees','रु':'rs','से':'se','में':'me','को':'ko','का':'ka','की':'ki','के':'ke',
   'सौ':'sau','हजार':'hazar','हज़ार':'hazar','लाख':'lakh','करोड़':'crore','एक':'ek','दो':'do','तीन':'teen','चार':'char','पांच':'paanch','पाँच':'paanch','छह':'chhe','छः':'chhe','सात':'saat','आठ':'aath','नौ':'nau','दस':'das','बीस':'bees','तीस':'tees','चालीस':'chalis','पचास':'pachas','साठ':'saath','सत्तर':'sattar','अस्सी':'assi','नब्बे':'nabbe','ढाई':'dhai','डेढ़':'dedh','साढ़े':'sadhe',
+  'कितना':'kitna','कितने':'kitna','कितनी':'kitna','केटलुं':'kitna','केटला':'kitna','केटलो':'kitna','केटली':'kitna','बैलेंस':'balance','बैलेन्स':'balance','बेलेन्स':'balance','बाकी':'baki','बकाया':'bakaya','खोलो':'kholo','खोल':'khol','दिखाओ':'dikhao','दिखाइए':'dikhao','दिखा':'dikhao','बताओ':'batao','बताइए':'batao','बतावो':'batao','बताव':'batao','जुओ':'dikhao',
+  'महीना':'mahina','महीने':'mahine','महिने':'mahine','महिना':'mahina','महिनानो':'mahine','पिछले':'pichle','हफ्ते':'hafte','हफ़्ते':'hafte','साल':'saal','वर्ष':'saal','खर्चा':'kharcha','खर्चे':'kharcha','कमाई':'kamai','आमदनी':'aamdani','आवक':'income','इनकम':'income','एंट्री':'entry','एन्ट्री':'entry','रिपोर्ट':'report','लेजर':'ledger','खाता':'khata','कार्ड':'card','बिल':'bill','स्कैन':'scan','शीट':'sheet','प्रॉफिट':'profit','डैशबोर्ड':'dashboard','अप्रूवल':'approval','और':'aur','अने':'aur','है':'hai','छे':'hai','करो':'karo',
   'जनवरी':'january','फरवरी':'february','मार्च':'march','अप्रैल':'april','मई':'may','जून':'june','जुलाई':'july','अगस्त':'august','सितंबर':'september','अक्टूबर':'october','नवंबर':'november','दिसंबर':'december' };
 /* Any other Hindi word, such as a person's name, is spelled in Latin letters: सुनीता -> sunita */
 const CONS = { 'क':'k','ख':'kh','ग':'g','घ':'gh','ङ':'n','च':'ch','छ':'chh','ज':'j','झ':'jh','ञ':'n','ट':'t','ठ':'th','ड':'d','ढ':'dh','ण':'n','त':'t','थ':'th','द':'d','ध':'dh','न':'n','प':'p','फ':'f','ब':'b','भ':'bh','म':'m','य':'y','र':'r','ल':'l','ळ':'l','व':'v','श':'sh','ष':'sh','स':'s','ह':'h' };
@@ -297,6 +305,52 @@ const Parse = {
       d.BOOK_ID = book ? book.ID : ''; d.HEAD_ID = head ? head.ID : '';
     }
     return d;
+  },
+  /** Several entries in one sentence: "petrol 200 aur khana 150 cash". Book and date said once count for all. */
+  many(text, accounts, today) {
+    const whole = [Parse.voice(text, accounts, today)], clean = x => Parse.latin(x).replace(/\b(aaj|kal|parso|today|yesterday)\b/g, ' ');
+    const words = x => clean(x).replace(/[^a-z]+/g, ' ').trim().split(' ').filter(w => w && !(w in NUM) && !(w in MUL) && !/^(sadhe|saadhe|rupees?|rupaye|rupay|rupiya|rs|inr)$/.test(w));
+    const parts = []; let open = '';
+    String(text).split(/\s+(?:aur|and|phir|ane|plus|और|फिर|અને|પછી)\s+|[,;\u0964]\s+|\.\s+(?=\D)|\n+/i).map(x => x.trim()).filter(Boolean).forEach(x => {
+      open = open ? open + ' ' + x : x; if (Parse.voice(open, accounts, today).AMT > 0) { parts.push(open); open = ''; }
+    });
+    if (open && parts.length) parts[parts.length - 1] += ' ' + open;
+    if (parts.length < 2 || parts.length > 30 || parts.some(x => !words(x).length)) return whole;
+    const l = parts.map(x => Parse.voice(x, accounts, today)), dates = parts.map(x => Parse.date(x, today)).filter(Boolean), plain = l.filter(v => v.MODE === 'PAYMENT' || v.MODE === 'INCOME'), books = [...new Set(plain.map(v => v.BOOK_ID).filter(Boolean))];
+    if (dates.length === 1) l.forEach(v => (v.DATE = dates[0])); if (books.length === 1) plain.forEach(v => (v.BOOK_ID = books[0]));
+    return l;
+  },
+  /** The dates a question is about. [from, to, name] */
+  span(text, today) {
+    const t = Parse.latin(text), y = +today.slice(0, 4), m = +today.slice(5, 7), end = (a, b) => new Date(Date.UTC(a, b, 0)).toISOString().slice(0, 10), month = (a, b) => { const e = end(a, b), x = e.slice(0, 7) + '-01'; return [x, e > today ? today : e, MON[+e.slice(5, 7) - 1].replace(/^./, c => c.toUpperCase()) + ' ' + e.slice(0, 4)]; }, past = /\b(pichh?le|pichh?la|last|previous|gaya|gaye|gayu)\b/.test(t);
+    const fy = m > 3 ? y : y - 1;
+    if (/\b(saal|sal|year|varsh)\b/.test(t)) return past ? [fy - 1 + '-04-01', fy + '-03-31', 'last year'] : [fy + '-04-01', today, 'this year'];
+    if (/\b(hafte|hafta|week|saptah)\b/.test(t)) return past ? [shiftDay(today, -13), shiftDay(today, -7), 'the 7 days before'] : [shiftDay(today, -6), today, 'the last 7 days'];
+    if (past && /\b(mahine|mahina|month|mahino)\b/.test(t)) return month(y, m - 1);
+    const d = /\b(aaj|today)\b/.test(t) ? today : Parse.date(text, today); if (d) return [d, d, d === today ? 'today' : d === shiftDay(today, -1) ? 'yesterday' : d.split('-').reverse().join('-')];
+    const n = new RegExp('\\b(' + MON.join('|') + ')\\b(?:\\s+(20\\d\\d))?').exec(t); if (n && (n[1] !== 'may' || /\bmay (ka|ki|ke|me|mein|20)\b|\b(in|for|of) may\b/.test(t))) { const i = monIdx(n[1]) + 1; return month(n[2] ? +n[2] : i > m ? y - 1 : y, i); }
+    return month(y, m);
+  },
+  /** A question or an order, not an entry: "cash balance", "is mahine petrol kitna kharch". null: it is an entry. */
+  command(text, accounts, today) {
+    accounts = accounts.filter(a => a.ACTIVE !== 'NO');
+    const t = ' ' + Parse.latin(text).replace(/[^a-z0-9&]+/g, ' ').trim() + ' ', has = re => re.test(t), strong = has(/\b(kitna|kitne|kitni|kitana|ketla|ketlu|ketli|how much|how many)\b/), look = has(/\b(dikhao|dikha|dikhaiye|show|open|kholo|khol|batao|bataiye|bata do|batavo|go to|find|search|dhundo)\b/);
+    if (!strong && Parse.voice(text, accounts, today).AMT > 0) return null;
+    const short = t.trim().split(' ').length < 4, asks = strong || look, [from, to, name] = Parse.span(text, today), when = { from, to, name }, go = (page, args) => ({ do: 'go', page, args: args || {} });
+    const books = Parse.accounts(text, accounts.filter(isBook)).sort((x, y) => y.score - x.score), book = (books[0] && books[0].a) || (has(/\bcash\b/) ? accounts.find(a => a['ACCOUNT TYPE'] === 'Cash') : null), head = Parse.head(t.replace(/\b(kharch|kharcha|kharche|expenses?|spent|balance|income|entry|entries|report|ledger|sheet|card|bill|khata|(?<!pocket )money)\b/g, ' '), accounts);
+    if (has(/\bscan\b/) && (asks || short || has(/\bkaro\b/))) return { do: 'scan' };
+    for (const [re, kind] of [[/\bbalance sheet\b/, 'bs'], [/\btrial\b/, 'tb'], [/\btrading\b/, 'trading'], [/\b(profit|munafa|nafa|p ?& ?l|p and l|nuksan)\b/, 'pl']]) if (has(re)) return go('reports', { kind });
+    if (has(/\bcard\b/) && has(/\b(bill|due|payment|dena|bharna|baki|bakaya)\b/)) return { do: 'card' };
+    if (has(/\b(approval|approvals|approve|pending)\b/) && (asks || short)) return go('approve', { tab: 'entries' });
+    if (has(/\b(entry|entries)\b/) && look && !has(/\bbulk\b/)) return go('entries', { ...(head ? { f: { headId: head.ID } } : book ? { f: { accountId: book.ID } } : {}), ...(has(/\b(aaj|today|kal|yesterday|parso|mahine|mahina|month|hafte|hafta|week|saal|year)\b/) ? { from, to } : {}) });
+    const any = head || book;
+    if (has(/\b(ledger|statement|khata|hisab|hisaab)\b/) && (asks || short)) return go('ledger', any ? { accountId: any.ID } : {});
+    if (has(/\b(income|kamai|aamdani|earned|received|aaya|aayi|aaye|mila|mili|mile)\b/) && (strong || look || short)) return { do: 'sum', mode: 'INCOME', head: head && head.ID, ...when };
+    if (has(/\b(kharch|kharcha|kharche|spent|spend|expenses?|udaya|diya|diye)\b/) && (strong || look || short)) return { do: 'sum', mode: 'PAYMENT', head: head && head.ID, ...when };
+    if (has(/\b(balance|bakaya|baki|bacha|bache|paisa|paise)\b/) && (asks || has(/\bbalance\b/)) || strong && book && !head) return head && !book ? go('ledger', { accountId: head.ID }) : { do: 'balance', book: book ? book.ID : '' };
+    if (strong && head) return { do: 'sum', mode: /Income/.test(head['ACCOUNT TYPE']) ? 'INCOME' : 'PAYMENT', head: head.ID, ...when };
+    for (const [re, p] of [[/\bdashboard\b/, 'dash'], [/\b(home|ghar)\b/, 'home'], [/\bbulk\b/, 'bulk'], [/\b(reconciliation|bank milan)\b/, 'recon'], [/\b(import|export)\b/, 'transfer'], [/\b(reports?|final accounts)\b/, 'reports'], [/\btheme\b/, 'studio'], [/\bsecurity\b/, 'security'], [/\bsettings?\b/, 'settings'], [/\b(shortcut|shortcuts|widget|widgets|gesture|gestures)\b/, 'quick'], [/\bexcel\b/, 'upload'], [/\bcards?\b/, 'cards'], [/\bentr(y|ies)\b/, 'entries'], [/\bpocket money\b/, 'pocket']]) if (has(re) && (look || short && p !== 'home')) return go(p);
+    return any && look ? go('ledger', { accountId: any.ID }) : null;
   },
   /** Text of a bill, UPI screenshot or receipt -> entry */
   bill(text, accounts, today) {
@@ -481,6 +535,7 @@ const ICON = {
   pulse: '<path d="M3 12h4l2.500-7 4.500 14 2.500-7H21"/>', audit: '<path d="M12 3l8 3v6c0 5-3.500 8-8 9-4.500-1-8-4-8-9V6zM8.500 12l2.500 2.500 4.500-5"/>', dash: '<path d="M4 13h6v7H4zM14 4h6v16h-6zM4 4h6v5H4z"/>', undo: '<path d="M9 7L4 12l5 5M4 12h10a6 6 0 0 1 6 6"/>',
   home: '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>', list: '<path d="M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2zM9 8h6M9 12h6"/>', plus: '<path d="M12 5v14M5 12h14"/>', check: '<path d="M4 12.5l5 5L20 6.5"/>',
   tick2: '<rect x="3" y="3" width="18" height="18" rx="4"/><path d="M8 12.5l3 3 5.5-6"/>', more: '<rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><circle cx="16.8" cy="16.8" r="3.3"/>',
+  star: '<path d="M12 3.500l2.600 5.400 5.900.8-4.300 4.100 1 5.800L12 16.800l-5.200 2.800 1-5.800-4.300-4.100 5.900-.8z"/>', vol: '<path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500zM15.500 9a4 4 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/>', phone: '<rect x="6.500" y="2.500" width="11" height="19" rx="2.500"/><path d="M10.500 18.500h3"/>',
   back: '<path d="M20 12H4M10 6l-6 6 6 6"/>', card: '<rect x="3" y="5" width="18" height="14" rx="2.500"/><path d="M3 10h18M7 15h4"/>', cash: '<rect x="2.500" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="2.800"/><path d="M6 9.500v5M18 9.500v5"/>', wallet: '<path d="M4 7.500V17a2 2 0 0 0 2 2h13a1 1 0 0 0 1-1V9a1 1 0 0 0-1-1H5.500A1.500 1.500 0 0 1 5.500 5H17"/><circle cx="16" cy="13.500" r="1.100"/>', xls: '<path d="M6 3h8l5 5v13H6zM14 3v5h5M9.500 12l5 6M14.500 12l-5 6"/>', pdf: '<path d="M6 3h8l5 5v13H6zM14 3v5h5M12.500 11.500v6M10 15l2.500 2.500L15 15"/>', code: '<path d="M8 7l-5 5 5 5M16 7l5 5-5 5M13.500 5l-3 14"/>', warn: '<path d="M12 4l9 16H3zM12 10v4M12 17v.1"/>', user: '<circle cx="12" cy="8" r="3.800"/><path d="M4.500 20c.6-4 3.500-6 7.500-6s6.900 2 7.500 6"/>', userplus: '<circle cx="10" cy="8" r="3.600"/><path d="M3 20c.5-4 3.200-6 7-6 1.600 0 3 .3 4.100 1M18 14v6M15 17h6"/>', dice: '<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M8.500 8.500v.1M15.500 8.500v.1M12 12v.1M8.500 15.500v.1M15.500 15.500v.1"/>', mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>', scan: '<path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M4 12h16"/>',
   book: '<path d="M5 4h12a2 2 0 0 1 2 2v14H7a2 2 0 0 1-2-2zM5 17h14M9 4v13"/>', chart: '<path d="M4 20h16M7 16v-5M12 16V6M17 16v-8"/>', scale: '<path d="M12 4v16M7 20h10M5 7h14M5 7l-2.5 6a3 3 0 0 0 5 0zM19 7l-2.5 6a3 3 0 0 0 5 0z"/>', bank: '<path d="M3 9l9-5 9 5zM5 9v8M10 9v8M14 9v8M19 9v8M3 20h18"/>',
   pot: '<path d="M7 7c-3 2-4 4.500-4 7 0 4 3 6 9 6s9-2 9-6c0-2.500-1-5-4-7zM8 7V5h8v2M10 11h4"/>', users: '<circle cx="9" cy="8" r="3.5"/><path d="M2.500 20c.5-4 3-6 6.500-6s6 2 6.500 6M16 5a3.500 3.500 0 0 1 0 6.500M18 14.500c2 .8 3.200 2.600 3.500 5.500"/>', key: '<circle cx="8" cy="15" r="4.500"/><path d="M11.500 11.500L20 3M16 7l3 3"/>',
@@ -698,7 +753,7 @@ function ahead() {
 let moreT;
 function pullMore(wait) {
   clearTimeout(moreT); moreT = setTimeout(async () => {
-    if (!S.user || oldCloud || S.version !== VERSION || document.hidden || changes().length) return; const l = [], d = DEF.period(), who = S.token, add = (r, a, p) => can(r) && l.push([a, p]);
+    if (!S.user || oldCloud || S.version !== NEEDS || document.hidden || changes().length) return; const l = [], d = DEF.period(), who = S.token, add = (r, a, p) => can(r) && l.push([a, p]);
     add('entries.view', 'listVouchers', FULL);
     PERIODS().slice(1).forEach(([, from, to]) => { add('reports.view', 'finalAccounts', { from, to }); if (canDash()) l.push(['dashboard', { from, to }]); });
     if (can('ledger.view')) S.accounts.filter(a => isBook(a) || a.balance).sort((a, b) => isBook(b) - isBook(a) || Math.abs(b.balance) - Math.abs(a.balance)).slice(0, 36).forEach(a => l.push(['ledger', { ...d, accountId: a.ID }]));
@@ -709,7 +764,7 @@ function pullMore(wait) {
   }, wait);
 }
 
-const VERSION = '2.9';
+const VERSION = '3.0', NEEDS = '2.9'; // NEEDS: the version of Code.gs this page works with
 /** Device code and QR code hold the cloud link and the API key, so a phone connects without typing. */
 const Device = {
   make: (url, key) => 'PMC1.' + btoa(JSON.stringify([url, key])).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''),
@@ -797,7 +852,7 @@ const Lock = {
       if (new Uint8Array(r.response.authenticatorData)[32] & 4) Lock.open(); else say('Not recognised. Enter your PIN.');
     } catch (e) { say('Enter your PIN, or tap the button to try again'); }
   },
-  open() { const l = $('#lock'); if (l) { l.remove(); fx('unlock'); store.set('tries', null); } },
+  open() { const l = $('#lock'); if (l) { l.remove(); fx('unlock'); store.set('tries', null); doWant(); } },
   show() {
     const c = Lock.cfg(); if (!c || !S.token || $('#lock')) return; let pin = '';
     const d = document.createElement('div'); d.id = 'lock'; const bio = c.bio && (Lock.native() || !!c.cred);
@@ -823,7 +878,7 @@ if (!window.AndroidBridge) document.addEventListener('visibilitychange', () => {
 window.onNativeResume = cameBack;
 
 /* ===================== Pages ===================== */
-const P = {}, TITLE = { home: 'Pocket Money', files: 'Cloud files', dash: 'Dashboard', audit: 'Audit', health: 'Health check', entry: 'New entry', entries: 'Entries', approve: 'Approvals', more: 'More', view: 'Entry', cloud: 'Cloud Account', backup: 'Backup', access: 'User permission', acc: 'Ledger', accounts: 'Ledger Master', account: 'Ledger', ledger: 'Ledger statement', reports: 'Final accounts', recon: 'Reconciliation', pdfs: 'Saved PDFs', dev: 'Developer', adduser: 'Add user', pocket: 'Pocket money', studio: 'Theme Studio', security: 'Security', settings: 'Settings', users: 'Users', api: 'API for other apps', upload: 'Upload Excel', bulk: 'Bulk entry', transfer: 'Import and export', cards: 'Credit card cycles' };
+const P = {}, TITLE = { home: 'Pocket Money', files: 'Cloud files', dash: 'Dashboard', audit: 'Audit', health: 'Health check', entry: 'New entry', entries: 'Entries', approve: 'Approvals', more: 'More', view: 'Entry', cloud: 'Cloud Account', backup: 'Backup', access: 'User permission', acc: 'Ledger', accounts: 'Ledger Master', account: 'Ledger', ledger: 'Ledger statement', reports: 'Final accounts', recon: 'Reconciliation', pdfs: 'Saved PDFs', dev: 'Developer', adduser: 'Add user', pocket: 'Pocket money', studio: 'Theme Studio', security: 'Security', settings: 'Settings', users: 'Users', api: 'API for other apps', upload: 'Upload Excel', bulk: 'Bulk entry', transfer: 'Import and export', cards: 'Credit card cycles', quick: 'Shortcuts' };
 let page = '', args = {}, hist = [], seq = 0;
 const admin = () => S.user && S.user.ROLE === 'ADMIN', tech = () => S.user && (S.user.ROLE === 'ADMIN' || S.user.ROLE === 'DEVELOPER');
 const canDash = () => can('reports.view') || can('entries.view');
@@ -901,19 +956,18 @@ async function enterApp(first) {
   if (!first && !saved) { await fetchFirst(); live = true; }
   const read = k => JSON.parse(CA.get(keyOf(k)).v); useBoot(read('bootstrap')); if (live === false) uiSet = false;
   shell(); hist = []; page = ''; if (saved) CA.forEach(c => (c.t = 0)); await openHome(saved);
-  const text = window.AndroidBridge && AndroidBridge.getLaunchText ? AndroidBridge.getLaunchText() : ''; if (text) window.onNativeDeepLink(text);
+  window.onNativeLaunch();
   // Behind the scenes: check the first page, then get the others ready.
   (async () => {
     try {
       if (saved) { const mine = () => JSON.stringify([S.user.NAME, S.user.ROLE, S.user.access]), was = mine(); updating(true); const ok = await fetchFirst(true); updating(false); if (ok && S.user) { useBoot(read('bootstrap')); if (mine() !== was) { shell(); hist = []; page = 'home'; args = {}; } if (page === 'home') await render(false, true); } }
-      if (oldCloud || S.version !== VERSION) toast(`Update needed: the cloud code is version ${S.version || '1.0'}, this app is ${VERSION}. Paste the new Code.gs and deploy it.`, true); if (!oldCloud && S.user) { split(); const first = need(ahead()); await pull(dv ? first : [['dataVersion', {}], ...first]); pullMore(600); }
+      if (oldCloud || S.version !== NEEDS) toast(`Update needed: the cloud code is version ${S.version || '1.0'}, this app needs ${NEEDS}. Paste the new Code.gs and deploy it.`, true); if (!oldCloud && S.user) { split(); const first = need(ahead()); await pull(dv ? first : [['dataVersion', {}], ...first]); pullMore(600); }
     } catch (e) { updating(false); if (S.user && saved) toast(e.net ? 'No connection. Showing the last saved data.' : e.message, true); }
   })();
 }
 /** With a saved copy the home page is drawn at once and enterApp does the checking. */
 async function openHome(saved) { if (!saved) return go('home', {}, true); page = 'home'; args = {}; lastWrite = -1; const k = CA.get(keyOf('home')); k.t = Date.now(); await render(true); k.t = 0; lastWrite = 0; }
-window.onNativeDeepLink = t => { if (!S.user) return; if (t === '__VOICE__') voice(); else go('entry', { v: Parse.voice(t, S.accounts, S.today) }); };
-function signedOut() { S.token = ''; S.user = null; page = ''; hist = []; store.set('token', null); dropCopies(); JOB = null; BK = IM = CC = null; Object.keys(VC).forEach(k => delete VC[k]); closeModal(); auth('login'); }
+function signedOut() { S.token = ''; want = null; if (window.AndroidBridge && AndroidBridge.setWidget) { AndroidBridge.setWidget(''); widgetWas = ''; } S.user = null; page = ''; hist = []; store.set('token', null); dropCopies(); JOB = null; BK = IM = CC = null; Object.keys(VC).forEach(k => delete VC[k]); closeModal(); auth('login'); }
 async function logout() { const n = outRead().length; if (n && !$('#lock') && !(await ask('Log out', `${n} ${n > 1 ? 'changes have' : 'change has'} not reached the cloud. They stay on this device and are sent when you log in again.`, 'Log out', 1))) return; store.set(bkKey(), null); send('logout', {}, true).catch(() => { /* the token is dropped here in any case */ }); signedOut(); }
 
 /* ---- login ---- */
@@ -947,14 +1001,14 @@ function auth(mode, email) {
 }
 async function connect(url, key) {
   if (!urlOk(url)) throw new Error('This is not a cloud link. It starts with https://script.google.com/ and ends with /exec'); if (key && !KEY_OK.test(key)) throw new Error('The API key is not complete. It starts with pm_ and has 51 characters.');
-  const i = await Device.save(url, key); fx('ok'); toast('Cloud Account connected'); if (i.version !== VERSION) toast(`The cloud code is version ${i.version || '1.0'} and this app is ${VERSION}. Paste the new Code.gs and deploy it.`, true); auth(i.hasUsers ? 'login' : 'register');
+  const i = await Device.save(url, key); fx('ok'); toast('Cloud Account connected'); if (i.version !== NEEDS) toast(`The cloud code is version ${i.version || '1.0'} and this app needs ${NEEDS}. Paste the new Code.gs and deploy it.`, true); auth(i.hasUsers ? 'login' : 'register');
 }
 
 /* ---- home ---- */
 P.home = async () => {
-  const h = await call('home', {}), own = !can('ledger.view'), total = h.books.reduce((t, b) => t + b.balance, 0); h.recent = withWaiting(h.recent, true).slice(0, 6); keep(h.recent); badge(h.pending + h.lines); const m = monthLabel(S.today.slice(0, 7));
+  const h = await call('home', {}), own = !can('ledger.view'), total = h.books.reduce((t, b) => t + b.balance, 0); h.recent = withWaiting(h.recent, true).slice(0, 6); keep(h.recent); badge(h.pending + h.lines); tellWidget(h); const m = monthLabel(S.today.slice(0, 7));
   return `<section class="pass"><span>${own ? 'Spent in ' + m : 'Cash and bank balance'}</span><div class="big num" data-count="${own ? h.out : total}">${rs(own ? h.out : total)}</div><div class="io"><span>In, ${m}<b class="num">${rs(h.in)}</b></span><span>Out, ${m}<b class="num">${rs(h.out)}</b></span></div><div class="pot">${POT(false)}</div></section>
-  ${can('entries.create') ? `<div class="quick" ${can('approve.create') ? 'style="grid-template-columns:repeat(4,1fr)"' : ''}><button class="btn" data-act="voice">${ic('mic')}Speak</button><button class="btn" data-act="scan">${ic('scan')}Scan bill</button><button class="btn" data-act="newEntry">${ic('pen')}Type</button>${can('approve.create') ? `<button class="btn" data-go="upload">${ic('xls')}Excel</button>` : ''}</div>` : ''}
+  ${can('entries.create') ? `<div class="quick" ${can('approve.create') ? 'style="grid-template-columns:repeat(4,1fr)"' : ''}><button class="btn" data-act="voice">${ic('mic')}Speak</button><button class="btn" data-act="scan">${ic('scan')}Scan bill</button><button class="btn" data-act="newEntry">${ic('pen')}Type</button>${can('approve.create') ? `<button class="btn" data-go="upload">${ic('xls')}Excel</button>` : ''}</div>${favs().length ? `<div class="chips" style="margin-top:12px" role="group" aria-label="Favourite entries">${favs().map(x => `<button class="chip" data-act="favOpen" data-i="${x.i}">${ic('star')}${esc(x.n)}</button>`).join('')}</div>` : ''}` : ''}
   ${outCard()}${!Lock.cfg() && Lock.bio() && !store.get('nobio') ? `<div class="card" style="margin-top:14px"><div class="row"><span class="ic">${ic('finger')}</span><span class="g"><b>Open with your fingerprint or face</b><br><span class="small mute">Nobody else can then open the app on this device</span></span></div><div class="row" style="margin-top:10px"><button class="btn g" data-act="bioNo">Not now</button><button class="btn p g" data-act="bioOn">Turn on</button></div></div>` : ''}${canDash() ? `<button class="card row" style="width:100%;margin-top:14px" data-go="dash"><span class="ic">${ic('dash')}</span><span class="g" style="text-align:left"><b>Dashboard</b><br><span class="small mute">Charts of money in, money out and balance</span></span></button>` : ''}
   ${h.waitingUsers ? `<button class="card row" style="width:100%;margin-top:14px" data-go="users"><span class="ic">${ic('users')}</span><span class="g" style="text-align:left"><b>${h.waitingUsers} new user${h.waitingUsers > 1 ? 's' : ''}</b> waiting for your approval</span></button>` : ''}
   ${(h.cards || []).map(c => `<button class="card row" style="width:100%;margin-top:14px" data-act="ccOpen" data-id="${esc(c.ID)}"><span class="ic ${c.late ? 'out' : 'wn'}">${ic('card')}</span><span class="g" style="text-align:left"><b>${esc(c.name)}: ${rs(c.left)} to pay</b><br><span class="small mute">${c.late ? 'Was due on' : 'Due on'} ${dmy(c.due)}</span></span></button>`).join('')}
@@ -1073,13 +1127,13 @@ let draftFile = null, reqId = '';
 P.entry = async a => {
   const v = a.v || {}, mode = v.MODE || 'PAYMENT', date = v.DATE || S.today; draftFile = a.file || null; reqId = uuid();
   const book = v.BOOK_ID || (v.ID ? '' : store.get('book') && acc(store.get('book')) && acc(store.get('book')).ACTIVE !== 'NO' ? store.get('book') : (active().find(isBook) || {}).ID);
-  return `${v.ID ? `<div class="row wrap" style="margin-bottom:12px"><span class="tag ${v.STATUS === 'APPROVED' ? 'ok' : v.STATUS === 'REJECTED' ? 'bad' : ''}">${v.STATUS}</span><span class="small mute">Entered by ${esc(v.by || '')} (${esc(String(v.SOURCE).toLowerCase())}), ID ${esc(v.ID)}</span></div>` : v.SOURCE ? `<div class="note">${v.SOURCE === 'SCAN' ? 'Filled from your scan.' : 'Filled from what you said.'} Check it, then save.</div>` : `<div class="row" style="margin-bottom:14px"><button class="btn g" data-act="voice">${ic('mic')}Speak</button><button class="btn g" data-act="scan">${ic('scan')}Scan</button><button class="btn g" data-go="bulk">${ic('list')}Bulk</button></div>`}
+  return `${v.ID ? `<div class="row wrap" style="margin-bottom:12px"><span class="tag ${v.STATUS === 'APPROVED' ? 'ok' : v.STATUS === 'REJECTED' ? 'bad' : ''}">${v.STATUS}</span><span class="small mute">Entered by ${esc(v.by || '')} (${esc(String(v.SOURCE).toLowerCase())}), ID ${esc(v.ID)}</span></div>` : v.SOURCE ? `<div class="note">${v.SOURCE === 'SCAN' ? 'Filled from your scan.' : v.SOURCE === 'FAV' ? 'Filled from your favourite.' : a.of ? `Entry ${a.at} of ${a.of} from what you said.` : 'Filled from what you said.'} Check it, then save.</div>` : `<div class="row" style="margin-bottom:14px"><button class="btn g" data-act="voice">${ic('mic')}Speak</button><button class="btn g" data-act="scan">${ic('scan')}Scan</button><button class="btn g" data-go="bulk">${ic('list')}Bulk</button></div>`}
   <form id="ef" class="card" novalidate>${group('Mode', seg('MODE', S.modes || ['PAYMENT', 'INCOME', 'CONTRA', 'JOURNAL'], mode), 1)}
   <div class="grid2">${field('Amount', `<span class="row"><button type="button" class="btn s" data-act="minus" aria-label="Less 100">-</button><input name="AMT" inputmode="decimal" autocomplete="off" placeholder="0.00" value="${v.AMT || ''}" style="font:700 1.4rem var(--head)"><button type="button" class="btn s" data-act="add" aria-label="More 100">+</button></span>`, 1)}${field('Date', `<input type="date" name="DATE" value="${date}" required>`, 1)}
   ${group('<span id="bl">Book name</span>', pickBtn('BOOK_ID', book, 'Choose book'), 1)}${group('<span id="hl">Head</span>', pickBtn('HEAD_ID', v.HEAD_ID, 'Choose head'), 1)}</div>
   ${field('Remark', `<input name="REMARK" maxlength="500" value="${esc(v.REMARK)}">`, 1)}<div class="grid2">${field('Pay by', `<input name="PAY BY" maxlength="80" value="${esc(v['PAY BY'] || S.user.NAME)}">`, 1)}${field('Month', `<input type="month" name="MONTH" value="${v.ID ? monthYm(v.MONTH) : v.MONTH || date.slice(0, 7)}">`, 1)}${field('Reference / UTR', `<input name="REF" maxlength="60" value="${esc(v.REF)}">`)}
   ${group('Attachment', `<div class="row wrap"><button type="button" class="btn g" data-act="attach">${ic('file')}<span id="fn">${draftFile ? 'Bill attached' : v.ATTACHMENT ? 'Replace file' : 'Photo or PDF'}</span></button>${v.ATTACHMENT ? `<button type="button" class="btn" data-act="viewFile">${ic('eye')}View</button>` : ''}</div>`)}</div></form>
-  <div class="row"><button class="btn g" data-act="back">Cancel</button><button class="btn p g" data-act="saveV">${ic('check')}Save</button></div>`;
+  <div class="row"><button class="btn g" data-act="back">Cancel</button><button class="btn p g" data-act="saveV">${ic('check')}Save</button></div>${v.ID ? '' : `<button class="btn full" style="margin-top:10px" data-act="favAdd">${ic('star')}Keep as favourite</button>`}`;
 };
 P.entry.after = () => labels(true);
 const mineV = v => can('entries.all') || (v.CREATED_BY === S.user.ID && v.STATUS !== 'APPROVED');
@@ -1108,7 +1162,7 @@ function setPick(b, id) { b.dataset.id = id; b.classList.toggle('unset', !id); $
 async function putLedger(p) {
   const name = p['ACCOUNT NAME']; if (!name) throw new Error('Enter the account name'); if (S.accounts.some(a => a['ACCOUNT NAME'].toLowerCase() === name.toLowerCase() && a.ID !== p.ID)) throw new Error('An account with this name already exists');
   if (p['OPENING AMT'] < 0 || p['MONTHLY AMT'] < 0) throw new Error('Amount cannot be negative. Use DR / CR.'); if (p['OPENING AMT'] && p.EFFECT !== S.effects.find(e => /balance/i.test(e))) throw new Error('Only Balance Sheet accounts can have an opening amount');
-  if (!p.ID && S.version !== VERSION) { const a = await call('saveAccount', p); await boot(); return a.ID; } // an older cloud gives the ID itself
+  if (!p.ID && S.version !== NEEDS) { const a = await call('saveAccount', p); await boot(); return a.ID; } // an older cloud gives the ID itself
   if (!p.ID) { delete p.ID; p.NEW_ID = p.NEW_ID || newId(); } await later('saveAccount', p, 'Ledger ' + name); return p.ID || p.NEW_ID;
 }
 /** Makes a ledger without leaving the form being filled. */
@@ -1126,11 +1180,47 @@ async function pickFor(b) {
 }
 
 /* ---- voice ---- */
+const SAYS = ['Petrol 200 aur khana 150 cash', 'Cash balance', 'Is mahine kharcha kitna', 'Card bill kitna', 'Petrol ki entry dikhao'];
+/** What was said: a question is answered, one entry fills the form, several fill the bulk page. Nothing is saved or deleted by voice. */
+async function heard(t) {
+  const c = Parse.command(t, S.accounts, S.today); if (c) return answer(t, c);
+  if (!can('entries.create')) throw new Error('You do not have permission to add entries');
+  const l = Parse.many(t, S.accounts, S.today); fx('approve'); if (page === 'entry') hist.pop(); if (l.length < 2) return go('entry', { v: l[0] });
+  const book = v => v.BOOK_ID || bkNew().BOOK_ID, same = l.every(v => v.MODE === l[0].MODE && book(v) === book(l[0])), old = BK || parseJ(store.get(bkKey()), null), draft = old && old.rows && old.rows.some(bkFull);
+  if (same && (!draft || old.MODE === l[0].MODE && old.BOOK_ID === book(l[0]))) {
+    BK = { ...(draft ? old : bkNew()), MODE: l[0].MODE, BOOK_ID: book(l[0]) }; BK.rows = (draft ? BK.rows.filter(bkFull) : []).concat(l.map(v => bkRow(v.DATE, { h: v.HEAD_ID, a: String(v.AMT), r: v.REMARK }))); bkKeep();
+    await go('bulk', {}); return toast(l.length + ' entries filled. Check them, then tap Save all.');
+  }
+  return go('entry', { v: l[0], rest: l.slice(1), at: 1, of: l.length });
+}
+async function answer(t, c) {
+  if (c.do === 'scan') return scan(); if (c.do === 'go') return openPage(c.page, c.args);
+  const lang = store.get('lang') || 'hi-IN', L3 = (hi, gu, en) => ({ 'hi-IN': hi, 'gu-IN': gu }[lang] || en), n = x => Math.round(Math.abs(x)).toLocaleString('en-IN'); let title, big, rows = [], say, more, sub = '';
+  if (c.do === 'balance' || c.do === 'card') need1('ledger.view'); else need1('entries.view');
+  if (c.do === 'balance') {
+    const h = await call('home', {}), l = h.books.filter(b => !c.book || b.ID === c.book), sum = l.reduce((a, b) => r2(a + b.balance), 0), nm = c.book ? accName(c.book) : 'Cash and bank';
+    title = nm + ' balance'; big = sum; if (!c.book) rows = l.map(b => [b.name, b.balance]); more = c.book ? ['ledger', { accountId: c.book }, 'Statement'] : null; const neg = sum < 0;
+    say = L3(`${nm} में ${neg ? 'माइनस ' : ''}${n(sum)} रुपये हैं`, `${nm} માં ${neg ? 'માઇનસ ' : ''}${n(sum)} રૂપિયા છે`, `${nm} balance is ${neg ? 'minus ' : ''}${n(sum)} rupees`);
+  } else if (c.do === 'card') {
+    const r = await call29('cardCycles', {}), l = r.cards.map(x => ({ x, y: x.cycles && x.cycles[1] })).filter(o => o.y && o.y.left > 0); big = l.reduce((a, o) => r2(a + o.y.left), 0);
+    title = 'Card bill to pay'; rows = l.map(o => [o.x.name + (o.y.due ? ', due ' + dmy(o.y.due) : ''), o.y.left]); sub = l.length ? '' : 'No card bill is left to pay. Set the statement day of a card to see its bills.'; more = ['cards', {}, 'Card cycles'];
+    say = L3(`कार्ड का ${n(big)} रुपये बिल बाकी है`, `કાર્ડનું ${n(big)} રૂપિયા બિલ બાકી છે`, `Card bill to pay is ${n(big)} rupees`);
+  } else {
+    const inc = c.mode === 'INCOME', r = await call('listVouchers', { ...DEF.entries(), from: c.from, to: c.to, headId: c.head || undefined, status: 'APPROVED', mode: c.mode }), nm = c.head ? accName(c.head) : ''; big = inc ? r.in : r.out; keep(r.rows);
+    title = `${nm || (inc ? 'Money in' : 'Spent')}, ${c.name}`; sub = `${r.total} approved ${r.total === 1 ? 'entry' : 'entries'}${can('entries.all') ? '' : ' of yours'}`; more = ['entries', { from: c.from, to: c.to, status: 'APPROVED', f: { type: c.mode, ...(c.head ? { headId: c.head } : {}) } }, 'See entries'];
+    say = L3(`${nm} ${n(big)} रुपये ${inc ? 'आए' : 'खर्च'}`, `${nm} ${n(big)} રૂપિયા ${inc ? 'આવ્યા' : 'ખર્ચ'}`, `${nm} ${n(big)} rupees ${inc ? 'received' : 'spent'}`).trim();
+  }
+  modal(`<h2>${esc(title)}</h2><p class="mute small">"${esc(t)}"</p><div class="num ${big < 0 ? 'out' : ''}" style="font:700 2.1rem/1.3 var(--head)" id="ansv">${rs(big)}</div>${sub ? `<p class="small mute">${esc(sub)}</p>` : ''}${rows.length ? `<div class="list" style="margin:12px 0">${rows.map(([a, b]) => `<div class="item"><span class="g t" style="white-space:normal">${esc(a)}</span><b class="num ${b < 0 ? 'out' : ''}">${rs(b)}</b></div>`).join('')}</div>` : ''}<div class="row wrap" style="margin-top:14px"><button class="btn g" id="anss">${ic('vol')}Listen</button><button class="btn g" id="ansm">${ic('mic')}Ask again</button>${more ? `<button class="btn p g" id="anso">${esc(more[2])}</button>` : ''}</div>`);
+  $('#anss').onclick = () => talk(say, lang); $('#ansm').onclick = voice; if (more) $('#anso').onclick = () => { closeModal(); go(more[0], more[1]); }; if (pref('talk')) talk(say, lang);
+}
+const need1 = r => { if (!can(r)) throw new Error('You do not have permission to see this'); };
+function talk(t, lang) { if (window.AndroidBridge && AndroidBridge.speak) return AndroidBridge.speak(t, lang); try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = lang; speechSynthesis.speak(u); } catch (e) { toast('This browser cannot read aloud', true); } }
 async function voice() {
   const lang = store.get('lang') || 'hi-IN';
-  modal(`<h2>Say your entry</h2><p class="mute">For example: "Petrol 500 cash", "Family ko 10 hazar diye", "ATM se 5000 nikale"</p><button class="mic" id="mic" aria-label="Start or stop listening">${ic('mic')}</button><p id="vs" class="small mute" style="text-align:center" aria-live="polite">Tap the mic and speak</p>${seg('lang', [['hi-IN', 'Hindi'], ['en-IN', 'English'], ['gu-IN', 'Gujarati']], lang)}<label class="f" style="margin-top:14px"><span>Or type it here</span><textarea id="vt" placeholder="Lunch 250 cash"></textarea></label><button class="btn p full" id="vgo">Fill the entry</button>`);
+  modal(`<h2>Say an entry or ask</h2><button class="mic" id="mic" aria-label="Start or stop listening">${ic('mic')}</button><p id="vs" class="small mute" style="text-align:center" aria-live="polite">Tap the mic and speak</p>${seg('lang', [['hi-IN', 'Hindi'], ['en-IN', 'English'], ['gu-IN', 'Gujarati']], lang)}<div class="says" role="group" aria-label="Examples, tap to try">${SAYS.map(x => `<button type="button" data-say>${x}</button>`).join('')}</div><label class="f"><span>Or type it here</span><textarea id="vt" placeholder="Lunch 250 cash"></textarea></label><button class="btn p full" id="vgo">Go</button>`);
   const mic = $('#mic'), st = $('#vs'), box = $('#vt'); let rec = null;
-  const use = () => { const t = box.value.trim(); if (!t) return toast('Say or type something first', true); if (rec) { rec.onend = null; rec.abort(); } const v = Parse.voice(t, S.accounts, S.today); closeModal(); fx('approve'); if (page === 'entry') hist.pop(); go('entry', { v }); };
+  $$('#modal [data-say]').forEach(b => (b.onclick = () => { box.value = b.textContent; }));
+  const use = () => { const t = box.value.trim(); if (!t) return toast('Say or type something first', true); if (rec) { rec.onend = null; rec.abort(); } closeModal(); run(null, () => heard(t)); };
   $('#vgo').onclick = use; window.onNativeVoice = t => { if (!$('#vt')) return; mic.classList.remove('on'); box.value = t; use(); }; window.onNativeVoiceError = m => { mic.classList.remove('on'); st.textContent = m || 'Nothing heard. Tap the mic and try again.'; };
   const listen = () => {
     fx('listen'); const l = segVal('lang'); store.set('lang', l); if (window.AndroidBridge && AndroidBridge.startVoice) { mic.classList.add('on'); return AndroidBridge.startVoice(l); }
@@ -1145,8 +1235,8 @@ async function voice() {
 /* ---- scan ---- */
 const getFile = (accept, camera) => new Promise(ok => { const i = document.createElement('input'); i.type = 'file'; i.accept = accept; if (camera) i.setAttribute('capture', 'environment'); i.style.display = 'none'; document.body.append(i); i.onchange = () => { ok(i.files[0]); i.remove(); }; i.oncancel = () => { ok(null); i.remove(); }; i.click(); });
 async function source(title, text, photo) { const p = modal(`<h2>${title}</h2><p class="mute">${text}</p><div class="row"><button class="btn p g" id="sc">${ic('cam')}Camera</button><button class="btn g" id="sg">${ic('file')}${photo ? 'Gallery' : 'Gallery or PDF'}</button></div>`); let f; $('#sc').onclick = async () => { f = getFile('image/*', true); closeModal(1); }; $('#sg').onclick = async () => { f = getFile(photo ? 'image/*' : 'image/*,application/pdf', false); closeModal(1); }; await p; return f || null; }
-async function scan() {
-  const f = await source('Scan to make an entry', 'A bill, a UPI payment screenshot or a PDF receipt. The app reads the amount, date and name.'); if (!f) return;
+async function scan(given) {
+  const f = given instanceof File ? given : await source('Scan to make an entry', 'A bill, a UPI payment screenshot or a PDF receipt. The app reads the amount, date and name.'); if (!f) return;
   modal('<h2>Reading your bill</h2><p class="mute">This takes a few seconds.</p>');
   try { const file = await prepFile(f), r = await call('scan', file), v = Parse.bill(r.text, S.accounts, S.today); closeModal(); if (!v.AMT) toast('Amount not found. Please type it.', true); else fx('approve'); if (page === 'entry') hist.pop(); go('entry', { v, file }); } catch (e) { closeModal(); toast(e.message, true); }
 }
@@ -1155,7 +1245,7 @@ async function scan() {
 P.entries = async a => {
   const f = a.f || {}, any = a.q || a.status || a.from || a.to || fKeys(a).length, plain = !any && (!a.s || a.s === 'date.d');
   const r = await call('listVouchers', { ...DEF.entries(), q: a.q, status: a.status, from: a.from, to: a.to, accountId: f.accountId, headId: f.headId, mode: f.type, payBy: f.payBy, min: f.min, max: f.max, sort: a.s === 'date.d' ? '' : a.s, ...(a.limit ? { limit: a.limit } : {}) }), had = r.rows.length; r.rows = withWaiting(r.rows, plain); r.total += r.rows.length - had; keep(r.rows);
-  return `${periods(a, 1)}${bar(a)}${seg('status', [['', 'All'], ['APPROVED', 'Approved'], ['PENDING', 'Pending'], ['REJECTED', 'Rejected']], a.status || '')}
+  return `${!store.get('gtip') && r.rows.length && matchMedia('(pointer:coarse)').matches && pref('row') && pref('hold') ? `<div class="note row" id="gtip"><span class="g">Swipe an entry right to ${can('approve.edit') ? 'approve or edit' : 'edit'}, left to delete. Press and hold for more.</span><button class="btn s" data-act="gtip">Got it</button></div>` : ''}${periods(a, 1)}${bar(a)}${seg('status', [['', 'All'], ['APPROVED', 'Approved'], ['PENDING', 'Pending'], ['REJECTED', 'Rejected']], a.status || '')}
   ${r.rows.length ? `<div class="sec"><h2>${r.total} ${r.total === 1 ? 'entry' : 'entries'}</h2><button class="btn s" data-act="xlEntries">${ic('down')}Excel</button></div>${r.in !== undefined ? `<p class="small mute num" style="margin-top:0">Received <b class="in">${rs(r.in)}</b>, paid <b class="out">${rs(r.out)}</b></p>` : ''}<div class="list">${r.rows.map(vRow).join('')}</div>${r.total > r.rows.length ? '<button class="btn full" style="margin-top:12px" data-act="moreV">Show more</button>' : ''}` : none(any ? 'Nothing matches this search.' : 'No entries yet.', any ? 'clearF' : 'newEntry', any ? 'Clear filter' : 'Add an entry')}`;
 };
 
@@ -1299,7 +1389,7 @@ const BKD = {
   bkSave: async () => {
     const m = BK.MODE; if (!BK.BOOK_ID) throw new Error('Choose the book name'); const l = BK.rows.filter(r => bkFull(r) || r.h); if (!l.length) throw new Error('Fill at least one row'); let bad = 0;
     l.forEach(r => { const n = Parse.num(r.a); r.bad = !/^\d{4}-\d\d-\d\d$/.test(r.d) ? 'Enter the date' : !r.h || !acc(r.h) || !bkTest(m, 'head')(acc(r.h)) || r.h === BK.BOOK_ID ? 'Choose the head' : !(n > 0) || n > 1e12 ? 'Enter the amount' : ''; if (r.bad) bad++; }); if (bad) { drawBulk(); $('.bkr.bad').scrollIntoView({ block: 'center' }); throw new Error(`${bad} row${bad > 1 ? 's are' : ' is'} not complete. Nothing was saved yet.`); }
-    if (S.version !== VERSION) throw new Error('Paste the new Code.gs in your cloud and deploy it. Then this page can save.'); const total = l.reduce((t, r) => r2(t + Parse.num(r.a)), 0), wait = x => !can('approve.edit') || [BK.BOOK_ID, x].some(i => acc(i).APPROVAL === 'YES'), list = l.map(r => ({ DATE: r.d, HEAD_ID: r.h, AMT: r2(Parse.num(r.a)), REMARK: r.r.trim() || accName(r.h), REF: r.ref || '' }));
+    if (S.version !== NEEDS) throw new Error('Paste the new Code.gs in your cloud and deploy it. Then this page can save.'); const total = l.reduce((t, r) => r2(t + Parse.num(r.a)), 0), wait = x => !can('approve.edit') || [BK.BOOK_ID, x].some(i => acc(i).APPROVAL === 'YES'), list = l.map(r => ({ DATE: r.d, HEAD_ID: r.h, AMT: r2(Parse.num(r.a)), REMARK: r.r.trim() || accName(r.h), REF: r.ref || '' }));
     if (!(await ask('Save all', `${l.length} ${l.length === 1 ? 'entry' : 'entries'} of ${rs(total)} in ${accName(BK.BOOK_ID)}, ${m}.`, 'Save'))) return; if (isBook(acc(BK.BOOK_ID))) store.set('book', BK.BOOK_ID);
     const back = BK; await later('saveMany', { KEY: BK.key, BOOK_ID: BK.BOOK_ID, MODE: m, 'PAY BY': BK.by, rows: list }, l.length + ' entries of Bulk entry', { rows: list.map(x => ({ ...x, MODE: m, BOOK_ID: back.BOOK_ID, wait: wait(x.HEAD_ID) })), back: { ...back, rows: l } });
     BK = null; store.set(bkKey(), null); fx('ok'); coins(24); toast('Saved. Sending to the cloud'); D.back();
@@ -1361,7 +1451,7 @@ const IMD = {
   imPick: async b => { const k = b.dataset.id, sp = k[0] === '\u0002', id = await askLedger('Choose ledger', a => a['ACCOUNT TYPE'] !== 'Opening Stock' && (!sp || isBook(a)), sp ? 'Bank' : k === INC ? 'Income' : 'Expense'); if (id) { IM.link[k] = { id }; drawImport(); } },
   imUndo: async b => { if (!(await ask('Undo import', `${b.dataset.c} entries of ${b.dataset.n} will be deleted. Entries ticked with the bank and the new ledgers stay.`, 'Undo', 1))) return; const r = await call('undoImport', { batch: b.dataset.id }); fx('del'); toast(r.removed + ' entries removed' + (r.kept ? `, ${r.kept} ticked with the bank were kept` : '')); await boot(); await drawPast(); },
   imGo: async () => {
-    if (JOB && JOB.state === 'run') throw new Error('Wait until the upload is finished'); if (S.version !== VERSION) throw new Error('Paste the new Code.gs in your cloud and deploy it. Then this page can import.'); const l = links(), fresh = l.filter(x => IM.link[x.id].type), total = IM.files.reduce((t, s) => t + s.entries.length, 0); if (fresh.length && !can('accounts.create')) throw new Error('You have no right to create ledgers. Choose one of your ledgers for each name.');
+    if (JOB && JOB.state === 'run') throw new Error('Wait until the upload is finished'); if (S.version !== NEEDS) throw new Error('Paste the new Code.gs in your cloud and deploy it. Then this page can import.'); const l = links(), fresh = l.filter(x => IM.link[x.id].type), total = IM.files.reduce((t, s) => t + s.entries.length, 0); if (fresh.length && !can('accounts.create')) throw new Error('You have no right to create ledgers. Choose one of your ledgers for each name.');
     if (!(await ask('Import', `${total} entries${fresh.length ? ` and ${fresh.length} new ledgers` : ''} will be added${IM.wait ? ' and wait for approval' : ' to your books'}. Entries that a past import already added are skipped.`, 'Import'))) return; if (changes().length) await sendOut();
     const ids = {}; for (let i = 0; i < fresh.length; i += 500) { const r = await call('importLedgers', { ledgers: fresh.slice(i, i + 500).map(x => ({ name: x.name.slice(0, 80), type: IM.link[x.id].type, opening: x.hint ? x.hint.opening : 0, side: x.hint ? x.hint.side : '' })) }); Object.assign(ids, r.ids); }
     l.forEach(x => { const k = IM.link[x.id]; if (k.type) IM.link[x.id] = { id: ids[lc(x.name.slice(0, 80).trim())] }; }); await boot(); remember(); const rows = [], failed = [];
@@ -1412,7 +1502,7 @@ P.cards = async a => {
 };
 const ccFields = x => `<div class="grid2">${field('Statement day of the month', `<input id="cd" name="STATEMENT DAY" inputmode="numeric" maxlength="2" placeholder="1 to 31" value="${x['STATEMENT DAY'] || ''}">`)}${field('Payment due day', `<input id="cu" name="DUE DAY" inputmode="numeric" maxlength="2" placeholder="1 to 31" value="${x['DUE DAY'] || ''}">`)}${field('Credit limit', `<input id="cl" name="CREDIT LIMIT" inputmode="decimal" placeholder="0.00" value="${x['CREDIT LIMIT'] || ''}">`)}</div>`;
 function ccRead(p) { [['cd', 'STATEMENT DAY', 'Statement day'], ['cu', 'DUE DAY', 'Payment due day']].forEach(([i, k, t]) => { const v = $('#' + i).value.trim(), n = v ? +v : 0; if (v && !(Number.isInteger(n) && n >= 1 && n <= 31)) throw new Error(t + ' must be from 1 to 31'); p[k] = n; }); p['CREDIT LIMIT'] = Parse.num($('#cl').value) || 0; if (p['CREDIT LIMIT'] < 0) throw new Error('Credit limit cannot be negative'); return p; }
-const ccStore = async () => { const { balance, SR, CREATED_AT, ...p } = acc(args.id); ccRead(p); if (!p['STATEMENT DAY']) throw new Error('Enter the statement day'); if (S.version !== VERSION) throw new Error('Paste the new Code.gs in your cloud and deploy it first.'); await call('saveAccount', p); await boot(); fx('ok'); toast('Saved'); };
+const ccStore = async () => { const { balance, SR, CREATED_AT, ...p } = acc(args.id); ccRead(p); if (!p['STATEMENT DAY']) throw new Error('Enter the statement day'); if (S.version !== NEEDS) throw new Error('Paste the new Code.gs in your cloud and deploy it first.'); await call('saveAccount', p); await boot(); fx('ok'); toast('Saved'); };
 const CCD = {
   ccOpen: b => go('cards', { id: b.dataset.id }), newCard: () => go('account', { a: { 'ACCOUNT TYPE': 'Credit Card' } }), ccCard: b => { args = { id: b.dataset.id }; return render(false, true); }, ccGo: b => { args.to = b.dataset.to; return render(false, true); }, ccSave: async () => { await ccStore(); await render(false, true); },
   ccSet: () => { modal(`<h2>${esc(accName(args.id))}</h2>${ccFields(acc(args.id))}<button class="btn p full" id="cs">${ic('check')}Save</button>`); $('#cs').onclick = () => run($('#cs'), async () => { await ccStore(); closeModal(); delete args.to; await render(false, true); }); },
@@ -1605,7 +1695,7 @@ P.account = async a => {
 /* ---- more ---- */
 P.more = async () => {
   const t = (r, p, i, n) => (!r || can(r) ? `<button class="tile" data-go="${p}">${ic(i)}${n}</button>` : ''), work = (canDash() ? t('', 'dash', 'dash', 'Dashboard') : '') + t('accounts.view', 'accounts', 'file', 'Ledger Master') + t('ledger.view', 'ledger', 'book', 'Ledger statement') + t('reports.view', 'reports', 'scale', 'Trading, P&L, Balance Sheet, Trial') + t('ledger.view', 'cards', 'card', 'Credit card cycles') + t('entries.create', 'bulk', 'list', 'Bulk entry, many dates') + t('recon.view', 'recon', 'bank', 'Reconciliation') + t('approve.create', 'upload', 'xls', 'Upload Excel') + (can('approve.create') && can('entries.create') || can('reports.view') && can('entries.all') ? t('', 'transfer', 'swap', 'Import and export, other software') : '') + t('pocket.view', 'pocket', 'pot', 'Monthly pocket money');
-  return (work ? `<div class="tiles">${work}</div>` : '') + `<div class="sec"><h2>Manage</h2></div><div class="tiles">${admin() ? t('', 'users', 'userplus', 'Users and permission') + t('', 'pdfs', 'pdf', 'Saved PDFs') + t('', 'backup', 'save', 'Backup') : ''}${tech() ? t('', 'audit', 'audit', 'Audit') + t('', 'health', 'pulse', 'Health check') + t('', 'files', 'file', 'Cloud files') + t('', 'cloud', 'cloud', 'Cloud Account') + t('', 'dev', 'code', 'Developer') : ''}${t('', 'studio', 'brush', 'Theme Studio')}${t('', 'security', 'lock', 'Security')}${t('', 'settings', 'gear', 'Settings')}${tech() ? t('', 'api', 'key', 'API for other apps') : ''}</div><button class="btn full d" style="margin-top:18px" data-act="logout">${ic('exit')}Log out</button><p class="small mute" style="text-align:center">Version ${VERSION}</p>`;
+  return (work ? `<div class="tiles">${work}</div>` : '') + `<div class="sec"><h2>Manage</h2></div><div class="tiles">${admin() ? t('', 'users', 'userplus', 'Users and permission') + t('', 'pdfs', 'pdf', 'Saved PDFs') + t('', 'backup', 'save', 'Backup') : ''}${tech() ? t('', 'audit', 'audit', 'Audit') + t('', 'health', 'pulse', 'Health check') + t('', 'files', 'file', 'Cloud files') + t('', 'cloud', 'cloud', 'Cloud Account') + t('', 'dev', 'code', 'Developer') : ''}${t('', 'quick', 'phone', 'Shortcuts, voice, gestures')}${t('', 'studio', 'brush', 'Theme Studio')}${t('', 'security', 'lock', 'Security')}${t('', 'settings', 'gear', 'Settings')}${tech() ? t('', 'api', 'key', 'API for other apps') : ''}</div><button class="btn full d" style="margin-top:18px" data-act="logout">${ic('exit')}Log out</button><p class="small mute" style="text-align:center">Version ${VERSION}</p>`;
 };
 
 /* ---- Cloud Account ---- */
@@ -1709,8 +1799,130 @@ const setPerms = fn => $$('[data-perm]').forEach(c => { const [m, r] = c.dataset
 P.api = async () => { const k = await call('listApiKeys'); return `<div class="card">${field('Name', '<input name="kn" maxlength="40" placeholder="For example Tasker or Website">')}${group('What can this key do?', seg('ka', [['READ', 'Read only'], ['ENTRY', 'Add entries'], ['FULL', 'Both']], 'ENTRY'))}<button class="btn p full" data-act="mkKey">${ic('key')}Generate random API key</button><p class="small mute" style="margin-bottom:0">Entries from an "Add entries" key wait for your approval. Another program can send one entry with the action addEntry, or up to 300 together with addEntries.</p></div>${k.length ? `<div class="list">${k.map(x => `<div class="item"><span class="g"><b>${esc(x.NAME)}</b><br><span class="s">Ends with ${esc(x.LAST4)}, ${{ READ: 'read only', ENTRY: 'add entries', FULL: 'read and add' }[x.ACCESS]}${x.LAST_USED ? ', last used ' + dmy(x.LAST_USED.slice(0, 10)) : ', not used yet'}</span></span><button class="btn s d" data-act="rmKey" data-id="${esc(x.ID)}">Remove</button></div>`).join('')}</div>` : '<p class="mute">No API keys yet.</p>'}`; };
 
 /* ===================== Actions ===================== */
+/* ---- shortcuts, widgets, favourites, gestures ---- */
+const PREF0 = { swipe: true, pull: true, row: true, hold: true, plus: true, talk: false }, prefs = () => ({ ...PREF0, ...parseJ(store.get('pref'), {}) }), pref = k => prefs()[k], setPref = (k, v) => store.set('pref', JSON.stringify({ ...parseJ(store.get('pref'), {}), [k]: v }));
+/** Amounts on the home screen can be seen without the app lock, so they are off by default when a lock is set. */
+const wamt = () => pref('amounts') ?? !Lock.cfg();
+const favKey = () => 'fav.' + S.user.ID, favs = () => { const l = parseJ(store.get(favKey()), []); return Array.isArray(l) ? l : []; }, MAXFAV = 6;
+const droid = n => !!(window.AndroidBridge && AndroidBridge[n]);
+/** Pages a shortcut, a widget, a link or a spoken order may open: [right, name, icon of the shortcut]. They only open, they never save. */
+const PLACES = { voice: ['', 'Voice entry', 'mic'], scan: ['entries.create', 'Scan bill', 'scan'], add: ['entries.create', 'New entry', 'add'], bulk: ['entries.create', 'Bulk entry', 'list'], entries: ['entries.view', 'Entries', 'list'], approve: ['approve.view', 'Approvals', 'list'], ledger: ['ledger.view', 'Ledger statement', 'list'], reports: ['reports.view', 'Final accounts', 'list'], cards: ['ledger.view', 'Credit card cycles', 'card'], dash: ['', 'Dashboard', 'list'], upload: ['approve.create', 'Upload Excel', 'list'], pocket: ['pocket.view', 'Pocket money', 'list'], recon: ['recon.view', 'Reconciliation', 'list'], accounts: ['accounts.view', 'Ledger Master', 'list'], transfer: ['', 'Import and export', 'list'], home: ['', 'Home', ''], studio: ['', 'Theme Studio', ''], security: ['', 'Security', ''], settings: ['', 'Settings', ''], quick: ['', 'Shortcuts', ''] };
+const mayOpen = p => !!(Object.hasOwn(PLACES, p) && (!PLACES[p][0] || can(PLACES[p][0])) && (p !== 'dash' || canDash()) && (p !== 'transfer' || can('approve.create') && can('entries.create') || can('reports.view') && can('entries.all')));
+async function openPage(p, a) {
+  if (!mayOpen(p)) throw new Error('You do not have permission to open this page'); if (p === 'voice') return voice(); if (p === 'scan') return scan(); if (p === 'add') return D.newEntry();
+  if (p === 'home') { closeModal(); hist = []; return go('home', {}, true); } if (page === p) hist.pop(); return go(p, a || {});
+}
+/* Why the app was opened: by a widget, a shortcut, a link, shared text or a shared picture. It waits for the login and the app lock. */
+let want = null, widgetWas = '';
+const webWant = () => { if (window.AndroidBridge || !/[?&]go=/.test(location.search)) return null; const k = new URLSearchParams(location.search).get('go'); try { history.replaceState(null, '', location.pathname); } catch (e) { /* framed */ } return Object.hasOwn(PLACES, k) ? { kind: k } : null; };
+window.onNativeLaunch = () => setTimeout(() => { const l = droid('getLaunch') ? parseJ(AndroidBridge.getLaunch(), null) : webWant(); if (l) want = l; doWant(); }, 60);
+function doWant() { if (!want || !S.user || !page || $('#lock')) return; const w = want; want = null; run(null, () => launch(w)); }
+async function launch(w) {
+  if (['said', 'text'].includes(w.kind) && !String(w.text || '').trim()) return; if (w.kind === 'said') return heard(w.text); if (w.kind === 'fav') return openFav(w.text);
+  if (w.kind === 'text') { need1('entries.create'); return go('entry', { v: Parse.voice(w.text, S.accounts, S.today) }); }
+  if (w.kind === 'file') {
+    need1('entries.create'); const f = parseJ(AndroidBridge.getSharedFile(), {}); if (f.error || !f.b64) throw new Error(f.error || 'The shared file could not be read'); if (!/^image\/|^application\/pdf$/.test(f.mime)) throw new Error('Only a picture or a PDF can be read');
+    const b = atob(f.b64), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return scan(new File([u], f.mime === 'application/pdf' ? 'shared.pdf' : 'shared.jpg', { type: f.mime }));
+  }
+  if (Object.hasOwn(PLACES, w.kind)) return openPage(w.kind);
+}
+/** Gives the widgets of the phone what the home page shows now. */
+function tellWidget(h) {
+  if (!droid('setWidget') || !S.user) return; h = h || tellWidget.h; if (!h) return; tellWidget.h = h;
+  const own = !can('ledger.view'), m = monthLabel(S.today.slice(0, 7)).slice(0, 3), show = wamt(), t = new Date(), card = (h.cards || [])[0], n = h.pending + h.lines, hide = '₹ ••••', r0 = x => (x < 0 ? '-' : '') + '₹' + Math.round(Math.abs(x)).toLocaleString('en-IN');
+  const d = { title: own ? 'Spent in ' + m : 'Cash and bank balance', total: show ? r0(own ? h.out : h.books.reduce((a, b) => a + b.balance, 0)) : hide, in: show ? `In, ${m} ${r0(h.in)}` : '', out: show ? `Out, ${m} ${r0(h.out)}` : '', note: card ? `${card.name}: ${show ? r0(card.left) + ' ' : ''}${card.late ? 'was due' : 'due'} ${dmy(card.due)}` : n ? `${n} ${can('approve.view') ? 'to approve' : 'waiting for approval'}` : '', favs: can('entries.create') ? favs().map(x => ({ i: x.i, n: x.n })) : [] };
+  const k = JSON.stringify(d); if (k === widgetWas && Date.now() - tellWidget.t < 6e4) return; widgetWas = k; tellWidget.t = Date.now(); AndroidBridge.setWidget(JSON.stringify({ ...d, time: `${t.getDate()} ${monthLabel('2000-' + pad2(t.getMonth() + 1)).slice(0, 3)}, ${pad2(t.getHours())}:${pad2(t.getMinutes())}` }));
+}
+/* Favourites: an entry that is made often. It fills the form; the person still saves it. */
+function openFav(i) {
+  need1('entries.create'); const x = favs().find(y => String(y.i) === String(i)); if (!x) throw new Error('This favourite was removed. Delete its icon from your home screen.');
+  const v = { ...x.v }; ['BOOK_ID', 'HEAD_ID'].forEach(k => { if (!acc(v[k]) || acc(v[k]).ACTIVE === 'NO') v[k] = ''; }); if (page === 'entry') hist.pop(); return go('entry', { v: { ...v, SOURCE: 'FAV' } });
+}
+async function askFav(v) {
+  const l = favs(); if (l.length >= MAXFAV) throw new Error(`You have ${MAXFAV} favourites. Remove one on the Shortcuts page first.`);
+  const p = modal(`<h2>Keep as favourite</h2><p class="mute">One tap on the home page or the widget fills this entry again. You check it and save.</p>${field('Name', `<input id="fvn" maxlength="24" value="${esc((v.REMARK || accName(v.HEAD_ID) || 'Entry').slice(0, 24))}">`, 1)}${v.AMT ? `<label class="row" style="margin:12px 0"><span class="g">Keep the amount ${rs(v.AMT)}</span><input type="checkbox" id="fva" checked></label>` : ''}<div class="row"><button class="btn g" data-close>Cancel</button><button class="btn p g" id="fvs">Keep</button></div>`);
+  $('#fvs').onclick = () => { const n = $('#fvn').value.trim(); if (!n) return toast('Enter a name', true); closeModal({ n, a: !$('#fva') || $('#fva').checked }); }; const r = await p; if (!r) return;
+  store.set(favKey(), JSON.stringify(l.concat({ i: l.reduce((m, x) => Math.max(m, x.i), (+store.get('favn') || 0)) + 1, n: r.n, v: { MODE: v.MODE, BOOK_ID: v.BOOK_ID, HEAD_ID: v.HEAD_ID, AMT: r.a ? v.AMT || '' : '', REMARK: v.REMARK || '', 'PAY BY': v['PAY BY'] || '' } }))); store.set('favn', String(Math.max(...favs().map(x => x.i)))); fx('ok'); toast('Kept as favourite'); tellWidget();
+}
+const pinned = ok => (ok ? toast('Your phone asks where to put it') : toast('Your home screen does not allow this from the app. Press and hold the home screen, choose Widgets, then Pocket Money.', true));
+const WIDGETS = [['money', 'scale', 'Balance and month', 'Balance, money in and out, card bill, four buttons'], ['quick', 'mic', 'Quick buttons', 'Speak, scan, new entry, entries'], ['favs', 'star', 'Favourite entries', 'Up to 6 of your own entries'], ['voice', 'mic', 'Voice button', 'One tap and speak']];
+const GEST = [['swipe', 'Swipe left or right', 'Changes between Home, Entries, Approve and More. On other pages a swipe right goes back.'], ['row', 'Swipe an entry', 'Right to approve or edit, left to delete. Delete asks first.'], ['hold', 'Press and hold an entry', 'Opens a menu. On a computer use the right mouse button.'], ['pull', 'Pull down', 'Loads the latest data.'], ['plus', 'Press and hold the + button', 'Starts voice entry.']];
+P.quick = async () => {
+  const li = (i, t, x, end) => `<div class="item"><span class="ic">${ic(i)}</span><span class="g"><span class="t" style="display:block;white-space:normal">${t}</span><span class="s" style="display:block;white-space:normal">${x}</span></span>${end}</div>`, sw = (k, t, x, on) => `<label class="item"><span class="g"><span class="t" style="display:block;white-space:normal">${t}</span><span class="s" style="white-space:normal">${x}</span></span><input type="checkbox" data-pref="${k}" ${on ? 'checked' : ''}></label>`, f = favs(), phone = droid('pinWidget');
+  return `<div class="sec" style="margin-top:0"><h2>Home screen widgets</h2></div>${phone ? `<div class="list">${WIDGETS.map(([k, i, t, x]) => li(i, t, x, `<button class="btn s" data-act="pinW" data-w="${k}" aria-label="Add widget ${t}">Add</button>`)).join('')}${droid('canAddTile') && AndroidBridge.canAddTile() ? li('mic', 'Button next to Wi-Fi and torch', 'Voice entry from the quick settings of the phone', '<button class="btn s" data-act="tile">Add</button>') : ''}</div><div class="list" style="margin-top:12px">${sw('amounts', 'Show amounts on the widget', 'Anyone who sees your home screen can read them. Off: dots are shown.', wamt())}</div>`
+    : `<div class="card"><p style="margin-top:0">Widgets come with the Android app. This web page can also have its own icon:</p><p class="mute" style="margin-bottom:0">Chrome on the phone: menu, <b>Add to home screen</b>. Then press and hold the icon for Voice, New entry, Scan and Entries.</p></div>`}
+  ${droid('pinShortcut') ? `<div class="sec"><h2>Icons on the home screen</h2></div><p class="small mute" style="margin-top:0">Tap a page to put its own icon on your home screen. Press and hold the app icon to see the ready shortcuts.</p><div class="says">${Object.keys(PLACES).filter(k => PLACES[k][2] && mayOpen(k)).map(k => `<button data-act="pinS" data-w="${k}" data-n="${esc(PLACES[k][1])}" data-i="${PLACES[k][2]}">${esc(PLACES[k][1])}</button>`).join('')}</div>` : ''}
+  ${can('entries.create') ? `<div class="sec"><h2>Favourite entries</h2></div>${f.length ? `<div class="list">${f.map(x => `<div class="item"><span class="ic">${ic('star')}</span><button class="g" style="text-align:left" data-act="favOpen" data-i="${x.i}"><span class="t" style="display:block">${esc(x.n)}</span><span class="s" style="display:block">${esc(accName(x.v.HEAD_ID) || 'No head')}${x.v.AMT ? ', ' + rs(x.v.AMT) : ''}</span></button>${droid('pinShortcut') ? `<button class="ib" data-act="favPin" data-i="${x.i}" aria-label="Put ${esc(x.n)} on the home screen">${ic('phone')}</button>` : ''}<button class="ib" data-act="favDel" data-i="${x.i}" aria-label="Remove ${esc(x.n)}">${ic('bin')}</button></div>`).join('')}</div><p class="small mute">Kept on this device only.</p>` : '<div class="card"><p class="mute" style="margin:0">None yet. Fill a new entry and tap Keep as favourite, or press and hold an entry in the list.</p></div>'}` : ''}
+  <div class="sec"><h2>Gestures</h2></div><div class="list">${GEST.map(([k, t, x]) => sw(k, t, x, pref(k))).join('')}</div>
+  <div class="sec"><h2>Voice</h2></div><div class="card">${group('Language', seg('lang', [['hi-IN', 'Hindi'], ['en-IN', 'English'], ['gu-IN', 'Gujarati']], store.get('lang') || 'hi-IN'))}<label class="row"><span class="g"><b>Read answers aloud</b><br><span class="small mute">Others near you can hear your balance</span></span><input type="checkbox" data-pref="talk" ${pref('talk') ? 'checked' : ''}></label></div><div class="card"><b>What you can say</b><ul class="small" style="margin:8px 0 0;padding-left:20px;line-height:1.7"><li>Petrol 200 aur khana 150 cash</li><li>Cash balance, Sabka balance kitna hai</li><li>Is mahine kharcha kitna, Pichle mahine petrol kitna</li><li>December ki income kitni</li><li>Card bill kitna</li><li>Petrol ki entry dikhao, Cash ledger kholo</li><li>Balance sheet, Dashboard, Bulk entry kholo</li></ul></div><button class="btn p full" data-act="voice">${ic('mic')}Try now</button>`;
+};
+/* What can be done with one entry, by swipe or from its menu. */
+const delEntry = async v => { if (!(await ask('Delete entry', `VNO ${v.VNO} of ${rs(v.AMT)} will be removed from all reports. Its number will not be used again.`, 'Delete', 1))) return false; await later('deleteVoucher', { id: v.ID }, 'Delete VNO ' + v.VNO, { rows: [v] }); delete VC[v.ID]; fx('del'); toast('Entry deleted'); return true; };
+const copyOf = v => ({ MODE: v.MODE, BOOK_ID: v.BOOK_ID, HEAD_ID: v.HEAD_ID, AMT: v.AMT, REMARK: v.REMARK, 'PAY BY': v['PAY BY'] });
+function entryActs(v) {
+  const o = {}; if (!v || v._rid) return o;
+  if (v.STATUS === 'PENDING' && can('approve.edit')) { const done = async no => { await later('approveVouchers', { ids: [v.ID], reject: no }, (no ? 'Reject' : 'Approve') + ' VNO ' + v.VNO, { rows: [v], was: v }); delete VC[v.ID]; A.touched = false; fx(no ? 'del' : 'approve'); toast(no ? 'Entry rejected' : 'Entry approved'); await render(false, true); }; o.approve = ['Approve', 'check', () => done(false)]; o.reject = ['Reject', 'x', () => done(true)]; }
+  if (can('entries.edit') && mineV(v)) o.edit = ['Edit', 'pen', () => go('entry', { v })];
+  if (can('entries.create')) { o.copy = ['Copy to a new entry', 'copy', () => go('entry', { v: copyOf(v) })]; o.fav = ['Keep as favourite', 'star', () => askFav(copyOf(v))]; }
+  if (can('ledger.view')) o.led = ['Ledger of ' + v.HEAD, 'book', () => go('ledger', { accountId: v.HEAD_ID })];
+  if (can('entries.delete') && mineV(v)) o.del = ['Delete', 'bin', async () => { if (await delEntry(v)) await render(false, true); }];
+  return o;
+}
+function entryMenu(v) {
+  const o = entryActs(v), l = Object.entries(o); if (!l.length) return; fx('listen');
+  modal(`<h2>${esc(v.HEAD)}</h2><p class="mute num">${dmy(v.DATE)}, VNO ${v.VNO}, ${rs(v.AMT)}</p><div class="list">${l.map(([k, [t, i]]) => `<button class="item" data-do="${k}"><span class="ic ${k === 'del' || k === 'reject' ? 'out' : ''}">${ic(i)}</span><span class="g t">${esc(t)}</span></button>`).join('')}</div>`);
+  $$('#modal [data-do]').forEach(b => (b.onclick = () => { closeModal(); run(null, o[b.dataset.do][2]); }));
+}
+const tabsNow = () => $$('#nav > button').filter(b => !b.matches('.wide,.plus')).map(b => b.dataset.go);
+/** Pages with a form keep what is typed: no swipe there. */
+const STAY = new Set(['entry', 'bulk', 'account', 'adduser', 'access', 'upload', 'transfer', 'cloud', 'backup', 'settings', 'security', 'api', 'studio']);
+let G = null, noTap = 0, held = false;
+(() => {
+  const rowOfV = el => { const r = el.closest('main .item'), b = r && (r.dataset.act === 'openV' ? r : r.querySelector('[data-act=openV]')), v = b && VC[b.dataset.id]; return v && !v._rid ? [r, v] : []; };
+  const sideways = el => { for (; el && el.tagName !== 'MAIN' && el !== document.body; el = el.parentElement) if (el.scrollWidth > el.clientWidth + 4 && /auto|scroll/.test(getComputedStyle(el).overflowX)) return true; return false; };
+  const drop = () => { if (!G) return; clearTimeout(G.hold); if (G.row && G.way === 'row') { const r = G.row; r.classList.add('back'); r.style.transform = ''; setTimeout(() => r.classList.remove('sw', 'back', 'edit'), calm() ? 0 : 180); } if (G.way === 'pull') hidePull(); G = null; };
+  const pull = y => { let p = $('#pull'); if (!p) { p = document.createElement('div'); p.id = 'pull'; p.setAttribute('aria-hidden', 'true'); p.innerHTML = ic('sync'); document.body.append(p); } p.style.opacity = Math.min(1, y / 60); p.style.transform = `translateY(${Math.min(54, y * .5)}px) rotate(${y * 2}deg)`; return p; }, hidePull = () => { const p = $('#pull'); if (p) p.remove(); };
+  const top = () => document.documentElement.classList.toggle('top', scrollY <= 0 && pref('pull')); addEventListener('scroll', top, { passive: true }); top(); window.topNow = top;
+  document.addEventListener('touchstart', e => {
+    drop(); held = false; const t = e.touches[0], el = e.target; if (e.touches.length > 1 || !S.user || $('#lock') || $('#modal') || !el.closest) return;
+    if (el.closest('#nav .plus')) { if (pref('plus')) G = { x: t.clientX, y: t.clientY, way: 'hold', hold: setTimeout(() => { held = true; G = null; run(null, voice); }, 480) }; return; }
+    if (!el.closest('main') || el.closest('input,select,textarea,.line')) return; const [row, v] = rowOfV(el);
+    G = { x: t.clientX, y: t.clientY, at: Date.now(), dx: 0, dy: 0, row, v, side: sideways(el), top: scrollY <= 0, edge: t.clientX < 20 || t.clientX > innerWidth - 20 };
+    if (v && pref('hold')) G.hold = setTimeout(() => { if (!G || G.way) return; held = true; G = null; entryMenu(v); }, 480);
+  }, { passive: true });
+  document.addEventListener('touchmove', e => {
+    if (!G) return; const t = e.touches[0], dx = (G.dx = t.clientX - G.x), dy = (G.dy = t.clientY - G.y); if (G.way === 'hold') { if (Math.hypot(dx, dy) > 14) drop(); return; }
+    if (!G.way) {
+      if (Math.hypot(dx, dy) < 12) return; clearTimeout(G.hold);
+      if (Math.abs(dx) > Math.abs(dy) * 1.6 && !G.side && !G.edge) { const o = G.v && pref('row') ? entryActs(G.v) : {}; G.r = o.approve || o.edit; G.l = o.del; G.way = dx > 0 && G.r || dx < 0 && G.l ? 'row' : pref('swipe') ? 'tab' : 'none'; if (G.way === 'row') { G.row.dataset.r = G.r ? G.r[0] : ''; G.row.dataset.l = G.l ? 'Delete' : ''; G.row.classList.add('sw'); G.row.classList.toggle('edit', !o.approve); } }
+      else G.way = dy > 0 && dy > Math.abs(dx) * 1.6 && G.top && pref('pull') ? 'pull' : 'none';
+    }
+    if (G.way === 'row') { const x = dx > 0 ? (G.r ? dx : 0) : G.l ? dx : 0, go = Math.abs(x) > 96; G.row.style.transform = `translateX(${Math.max(-170, Math.min(170, x))}px)`; if (go !== !!G.go) { G.go = go; if (go) fx('pin'); } }
+    if (G.way === 'pull') { pull(Math.max(0, dy)); if (dy > 90 !== !!G.go) { G.go = dy > 90; if (G.go) fx('pin'); } }
+  }, { passive: true });
+  document.addEventListener('touchend', e => {
+    // The finger now rests on the sheet that has just opened: letting go must not press a button there.
+    if (held) { held = false; noTap = Date.now(); if (e.cancelable) e.preventDefault(); return; }
+    if (!G) return; const g = G; if (g.way && g.way !== 'hold' && g.way !== 'none') noTap = Date.now(); if (g.way === 'pull' && g.go) { G = null; const p = $('#pull'); p.style.transform = 'translateY(54px)'; p.classList.add('busy'); return run(null, async () => { try { await D.sync(); } finally { hidePull(); } }); }
+    drop(); if (g.way === 'row' && g.go) { const a = g.dx > 0 ? g.r : g.l; if (a) run(null, a[2]); }
+    if (g.way === 'tab' && Math.abs(g.dx) > 70 && Date.now() - g.at < 700) { const l = tabsNow(), i = l.indexOf(page); if (i < 0) { if (g.dx > 0 && hist.length && !STAY.has(page)) { fx('tap'); goBack(); } return; } const p = l[i + (g.dx < 0 ? 1 : -1)]; if (!p) return; fx('tap'); hist = page === 'home' || p === 'home' ? [] : [['home', {}]]; go(p, {}, p === 'home' || page !== 'home'); document.documentElement.style.setProperty('--dx', g.dx < 0 ? '14px' : '-14px'); }
+  });
+  document.addEventListener('touchcancel', () => { drop(); held = false; });
+  // A swipe or a long press is not also a tap.
+  document.addEventListener('click', e => { if (Date.now() - noTap < 400 && e.isTrusted) { noTap = 0; e.preventDefault(); e.stopPropagation(); } }, true);
+  document.addEventListener('contextmenu', e => { if (!e.target.closest || !S.user) return; if (e.target.closest('#nav .plus')) return e.preventDefault(); if (!pref('hold') || !e.target.closest('main') || e.target.closest('input,textarea')) return; const [, v] = rowOfV(e.target); if (!v) return; e.preventDefault(); if (e.pointerType === 'touch' || held || G || Date.now() - noTap < 1200) return; entryMenu(v); });
+  document.addEventListener('change', e => { const k = e.target.dataset && e.target.dataset.pref; if (!k) return; setPref(k, e.target.checked); fx('tap'); if (k === 'amounts') tellWidget(); top(); });
+})();
+if (/^https/.test(location.protocol) && !window.AndroidBridge) document.head.insertAdjacentHTML('beforeend', '<link rel="manifest" href="app.webmanifest"><link rel="apple-touch-icon" href="icon-192.png">');
+const QKD = {
+  pinW: b => pinned(AndroidBridge.pinWidget(b.dataset.w)), pinS: b => pinned(AndroidBridge.pinShortcut(b.dataset.w, b.dataset.n, b.dataset.i)), tile: () => AndroidBridge.addTile(),
+  favOpen: b => openFav(b.dataset.i), favPin: b => pinned(AndroidBridge.pinShortcut('fav?i=' + b.dataset.i, favs().find(x => String(x.i) === b.dataset.i).n, 'star')),
+  favDel: async b => { if (!(await ask('Remove favourite', 'Your entries are not changed. An icon of it on the home screen stops working.', 'Remove', 1))) return; store.set(favKey(), JSON.stringify(favs().filter(x => String(x.i) !== b.dataset.i))); fx('del'); tellWidget(); await render(false, true); },
+  favAdd: () => { const v = { MODE: segVal('MODE'), BOOK_ID: $('[data-pick=BOOK_ID]').dataset.id, HEAD_ID: $('[data-pick=HEAD_ID]').dataset.id, AMT: Parse.num(val('AMT')) || '', REMARK: val('REMARK'), 'PAY BY': val('PAY BY') }; if (!v.HEAD_ID && !v.REMARK) throw new Error('Choose the head first'); return askFav(v); }, gtip: () => { store.set('gtip', '1'); return render(false, true); }
+};
+
 const D = {
-  ...BKD, ...IMD, ...EXD, ...CCD,
+  ...BKD, ...IMD, ...EXD, ...CCD, ...QKD,
   genKey: () => { const i = $('[name=key]'); i.value = newKey(); i.classList.remove('mask'); fx('ok'); toast('Key made. Tap Test and connect.'); },
   back: () => (hist.length ? goBack() : go('home', {}, true)), retry: () => render(true), newEntry: () => { if (page === 'entry') hist.pop(); go('entry', {}); }, voice, scan, lockNow: () => Lock.show(), logout, eye: b => { const i = b.parentNode.querySelector('input'); if (/key$/.test(i.name)) i.classList.toggle('mask'); else i.type = i.type === 'password' ? 'text' : 'password'; },
   openV: async b => { let v = VC[b.dataset.id]; if (v && v._rid && waiting().some(o => o.rid === v._rid)) return D.openOut(null, v._rid); if (!v) v = allV().find(x => x.ID === b.dataset.id); if (!v && can('entries.all')) { const r = L && L.rows.find(x => x.id === b.dataset.id); v = keep((await call('listVouchers', { q: String(r.vno), from: r.date, to: r.date, limit: 1000 })).rows).find(x => x.ID === b.dataset.id); } if (v) go('view', { v }); else throw new Error('You do not have permission to open this entry'); },
@@ -1724,8 +1936,8 @@ const D = {
   },
   oneV: async b => { const no = !!b.dataset.no; const was = args.v; await later('approveVouchers', { ids: [was.ID], reject: no }, (no ? 'Reject' : 'Approve') + ' VNO ' + was.VNO, { rows: [was], was }); args.v = Object.assign({}, args.v, { STATUS: no ? 'REJECTED' : 'APPROVED', APPROVED_BY: S.user.NAME }); delete VC[args.v.ID]; fx(no ? 'del' : 'approve'); if (!no) coins(); toast(no ? 'Entry rejected' : 'Entry approved'); await render(false, true); },
   syncInfo: () => {
-    const n = outRead().length, bad = outRead().filter(x => x.bad).length, old = S.version !== VERSION, line = (i, c, t, x) => `<div class="item"><span class="ic ${c}">${ic(i)}</span><span class="g"><b>${t}</b><br><span class="s" style="white-space:normal">${x}</span></span></div>`;
-    modal(`<h2>Sync</h2><div class="list" style="margin-bottom:12px">${line(cloudOn ? 'check' : 'warn', cloudOn ? 'in' : 'out', cloudOn ? 'Cloud connected' : 'Cloud not connected', 'Last sync ' + esc(cloudAt || 'not yet') + '. <span id="snext">' + nextSync() + '</span>')}${line(bad ? 'warn' : 'up', bad ? 'out' : n ? 'wn' : 'in', n ? n + (n > 1 ? ' changes to send' : ' change to send') : 'Everything is in the cloud', bad ? bad + ' refused by the cloud. Open the home page to repair.' : n ? 'Sent by itself' : 'Nothing is waiting on this device')}${line(old ? 'warn' : 'check', old ? 'wn' : 'in', old ? 'Versions are different' : 'Up to date', `App ${VERSION}, cloud ${esc(S.version)}${old ? (+S.version < +VERSION ? '. Paste the new Code.gs and deploy a new version.' : '. Refresh this page or install the new app.') : ''}`)}<label class="item"><span class="g"><b>Load latest data every</b></span><span style="width:110px">${syncPick()}</span></label></div><button class="btn p full" id="syn">${ic('sync')}Sync now</button>${tech() ? `<div class="row" style="margin-top:10px"><button class="btn g" data-go="files">${ic('file')}Cloud files</button><button class="btn g" data-go="cloud">${ic('cloud')}Cloud Account</button></div>` : ''}`);
+    const n = outRead().length, bad = outRead().filter(x => x.bad).length, old = S.version !== NEEDS, line = (i, c, t, x) => `<div class="item"><span class="ic ${c}">${ic(i)}</span><span class="g"><b>${t}</b><br><span class="s" style="white-space:normal">${x}</span></span></div>`;
+    modal(`<h2>Sync</h2><div class="list" style="margin-bottom:12px">${line(cloudOn ? 'check' : 'warn', cloudOn ? 'in' : 'out', cloudOn ? 'Cloud connected' : 'Cloud not connected', 'Last sync ' + esc(cloudAt || 'not yet') + '. <span id="snext">' + nextSync() + '</span>')}${line(bad ? 'warn' : 'up', bad ? 'out' : n ? 'wn' : 'in', n ? n + (n > 1 ? ' changes to send' : ' change to send') : 'Everything is in the cloud', bad ? bad + ' refused by the cloud. Open the home page to repair.' : n ? 'Sent by itself' : 'Nothing is waiting on this device')}${line(old ? 'warn' : 'check', old ? 'wn' : 'in', old ? 'Versions are different' : 'Up to date', `App ${VERSION}, cloud ${esc(S.version)}${old ? (+S.version < +NEEDS ? '. Paste the new Code.gs and deploy a new version.' : '. Refresh this page or install the new app.') : ''}`)}<label class="item"><span class="g"><b>Load latest data every</b></span><span style="width:110px">${syncPick()}</span></label></div><button class="btn p full" id="syn">${ic('sync')}Sync now</button>${tech() ? `<div class="row" style="margin-top:10px"><button class="btn g" data-go="files">${ic('file')}Cloud files</button><button class="btn g" data-go="cloud">${ic('cloud')}Cloud Account</button></div>` : ''}`);
     $('#syn').onclick = async e => run(e.currentTarget, async () => { await sendOut(); const t = Date.now(); await D.sync(); closeModal(); fx('ok'); toast('Synced in ' + ((Date.now() - t) / 1000).toFixed(1) + ' s'); });
   },
   split: () => { split(); }, openBad, filesXl: () => saveExcel([['FILE', 'APP', 'SHEET', 'DIFF', 'CELLS USED', 'CELL LIMIT', 'ROWS LEFT', 'FIRST DATE', 'LAST DATE', 'SIZE KB', 'CREATED', 'CHANGED', 'STATUS'], ...FL.filter(Boolean).map(f => [f.name, f.app === null ? '' : f.app, f.sheet === null ? '' : f.sheet, fDiff(f), f.cells, f.limit, f.left ?? '', f.from || '', f.to || '', Math.round(f.size / 1024), f.created, f.changed, fState(f)[0]])], 'Cloud_files', [34, 9, 9, 8, 12, 12, 11, 12, 12, 10, 18, 18, 40]),
@@ -1734,15 +1946,15 @@ const D = {
   attach: async () => { const f = await source('Attach a file', 'A photo or PDF of the bill, up to 8 MB.'); if (f) { draftFile = await prepFile(f); $('#fn').textContent = f.name; } },
   viewFile: async () => { const f = await call('attachment', { id: args.v.ID }); if (/^image\/(jpeg|png|webp|gif)$/.test(f.mime)) modal(`<h2>Attachment</h2><img alt="Attached bill" style="width:100%;border-radius:10px" src="data:${f.mime};base64,${f.b64}">`); else download(f.b64, f.name, f.mime); },
   saveV: async () => {
-    const v = args.v || {}, p = { ID: v.ID, REQ_ID: reqId, SOURCE: v.SOURCE, FILE: draftFile, MODE: segVal('MODE'), BOOK_ID: $('[data-pick=BOOK_ID]').dataset.id, HEAD_ID: $('[data-pick=HEAD_ID]').dataset.id, AMT: Parse.num(val('AMT')) }; ['DATE', 'REMARK', 'PAY BY', 'MONTH', 'REF'].forEach(k => (p[k] = val(k)));
+    const v = args.v || {}, rest = args.rest && args.rest.length ? { v: args.rest[0], rest: args.rest.slice(1), at: args.at + 1, of: args.of } : null, p = { ID: v.ID, REQ_ID: reqId, SOURCE: v.SOURCE === 'FAV' ? '' : v.SOURCE, FILE: draftFile, MODE: segVal('MODE'), BOOK_ID: $('[data-pick=BOOK_ID]').dataset.id, HEAD_ID: $('[data-pick=HEAD_ID]').dataset.id, AMT: Parse.num(val('AMT')) }; ['DATE', 'REMARK', 'PAY BY', 'MONTH', 'REF'].forEach(k => (p[k] = val(k)));
     if (!(p.AMT > 0)) throw new Error('Enter the amount'); if (!p.BOOK_ID) throw new Error('Choose the book name'); if (!p.HEAD_ID) throw new Error('Choose the head'); if (!p.REMARK) throw new Error('Enter a remark');
     if (isBook(acc(p.BOOK_ID))) store.set('book', p.BOOK_ID); const done = r => { const top = hist[hist.length - 1]; delete VC[r.ID]; if (v.ID && top && top[0] === 'view') top[1] = { v: Object.assign({}, v, r) }; fx('ok'); if (!v.ID) coins(); }, l = waiting().filter(o => o.rid !== v._rid && !(v.ID && o.p.ID === v.ID && !o.tried)), o = { rid: reqId, no: v.VNO, p };
     if (v._rid && waiting().some(x => x.rid === v._rid && x.tried && !x.bad)) throw new Error('This entry is being sent now. Open it again after it gets its VNO.');
-    if (setWaiting(l.concat(o))) { done(outRow(o)); toast('Saved. Sending to the cloud'); D.back(); sendOut(); return; }
+    if (setWaiting(l.concat(o))) { done(outRow(o)); toast('Saved. Sending to the cloud'); D.back(); if (rest) go('entry', rest); sendOut(); return; }
     // The bill is too big to keep on this device, so this one waits for the cloud.
-    const r = await call('saveVoucher', p); patchCopies(r, !v.ID); done(r); toast(r.STATUS === 'PENDING' ? `VNO ${r.VNO} saved. Waiting for approval.` : `VNO ${r.VNO} saved`); D.back();
+    const r = await call('saveVoucher', p); patchCopies(r, !v.ID); done(r); toast(r.STATUS === 'PENDING' ? `VNO ${r.VNO} saved. Waiting for approval.` : `VNO ${r.VNO} saved`); D.back(); if (rest) go('entry', rest);
   },
-  delV: async () => { if (!(await ask('Delete entry', `VNO ${args.v.VNO} of ${rs(args.v.AMT)} will be removed from all reports. Its number will not be used again.`, 'Delete', 1))) return; await later('deleteVoucher', { id: args.v.ID }, 'Delete VNO ' + args.v.VNO, { rows: [args.v] }); delete VC[args.v.ID]; fx('del'); toast('Entry deleted'); D.back(); },
+  delV: async () => { if (await delEntry(args.v)) D.back(); },
   moreV: () => { args.limit = 1000; return render(false, true); }, ...FD,
   xlEntries: async () => { const r = await call('listVouchers', { q: args.q, status: args.status, from: args.from, to: args.to, accountId: (args.f || {}).accountId, headId: (args.f || {}).headId, mode: (args.f || {}).type, payBy: (args.f || {}).payBy, min: (args.f || {}).min, max: (args.f || {}).max, sort: args.s, limit: 1000 }), c = ['VNO', 'DATE', 'BOOK NAME', 'MODE', 'HEAD', 'PAY BY', 'AMT', 'REMARK', 'MONTH', 'REF', 'STATUS', 'ID']; await saveExcel([c].concat(r.rows.map(v => c.map(k => (k === 'DATE' ? dmy(v[k]) : v[k])))), 'Entries', [8, 12, 18, 10, 22, 14, 12, 40, 16, 18, 11, 11]); if (r.total > 1000) toast('Only the latest 1,000 entries were exported. Use dates to export the rest.'); },
   selAll: () => { A.touched = true; if (A.sel.size) A.sel.clear(); else (A.tab === 'bank' ? A.lines.filter(ready) : A.pend).forEach(x => A.sel.add(x.ID)); drawLines(); }, moreL: () => { A.shown += 60; drawLines(); },
@@ -1794,7 +2006,7 @@ const D = {
   cGen: async () => { const i = $('[name=ckey]'); if (i.value && !(await ask('Generate a new API key', 'After you save it, every phone must scan the new QR code.', 'Generate'))) return; i.value = newKey(); i.classList.remove('mask'); fx('ok'); toast('New key made. Tap Save.'); },
   cSave: async () => { const k = val('ckey'), u = val('curl'); if (!KEY_OK.test(k)) throw new Error('Tap Generate to make an API key'); if (u && !urlOk(u)) throw new Error('This is not a cloud link. It starts with https://script.google.com/ and ends with /exec'); await call('saveAppKey', { key: k }); store.set('key', k); if (u && u !== server()) await Device.save(u, k); fx('ok'); toast('Cloud Account saved'); await render(); },
   cPlace: async () => { const folder = val('sfolder'), file = val('sfile'); if (folder !== C.store.folder && !(await ask('Move the data', `The data files, bill photos, PDF reports and backups move to the folder ${folder}. The app keeps working as before.`, 'Move'))) return; await call('saveStorage', { folder, file, prefix: C.files ? $('[name=spre]').value : undefined }); fx('ok'); toast('Folder and name saved'); await render(); },
-  cTest: async () => { const t = performance.now(), i = await call('appInfo'); fx('ok'); toast(`Cloud connected in ${((performance.now() - t) / 1000).toFixed(1)} seconds${i.version !== VERSION ? `. Cloud version is ${i.version}, app is ${VERSION}` : ''}`); },
+  cTest: async () => { const t = performance.now(), i = await call('appInfo'); fx('ok'); toast(`Cloud connected in ${((performance.now() - t) / 1000).toFixed(1)} seconds${i.version !== NEEDS ? `. Cloud version is ${i.version}, app needs ${NEEDS}` : ''}`); },
   cQr: () => showQr(cloudCode()), cCode: async () => { const c = cloudCode(); modal(`<h2>Device code</h2><p class="mute">Send it only to your own user. On their phone: Cloud Account, then Paste device code.</p><textarea readonly id="ky" aria-label="Device code">${esc(c)}</textarea><button class="btn p full" id="kc" style="margin-top:10px">${ic('copy')}Copy</button>`); $('#kc').onclick = () => copyText($('#ky')); },
   devBackup: async () => { await call('backupNow'); fx('approve'); toast('Backup saved in your Cloud Account'); },
   bkNow: async () => { await call('backupNow'); fx('approve'); coins(20); toast('Backup saved in your Cloud Account'); await render(); }, bkPlan: async () => { await later('saveBackup', { mode: segVal('bkm'), hour: +$('#bkh').value, keep: +$('#bkk').value }, 'Automatic backup'); fx('ok'); toast('Automatic backup saved'); },
@@ -1832,7 +2044,7 @@ document.addEventListener('click', e => {
   const b = e.target.closest('button,[data-act]'); if (!b) return;
   if (b.classList.contains('btn') && !calm()) { const r = b.getBoundingClientRect(), s = Math.max(r.width, r.height) * 2, i = document.createElement('i'); i.className = 'rip'; i.style.cssText = `width:${s}px;height:${s}px;left:${e.clientX - r.left - s / 2}px;top:${e.clientY - r.top - s / 2}px`; b.append(i); setTimeout(() => i.remove(), 520); }
   if ('close' in b.dataset) return closeModal(); if (b.dataset.go && b.closest('#modal') || ['lockNow', 'logout'].includes(b.dataset.act)) closeModal(); const sg = b.closest('[data-seg]');
-  if (sg) { $$('button', sg).forEach(x => x.setAttribute('aria-pressed', x === b)); fx('tap'); const k = sg.dataset.seg, v = b.value; if (k === 'MODE') labels(); if (['mode', 'pattern', 'pack', 'look'].includes(k)) { setUi(k, v); if (k === 'pack') fx('ok'); } if (k === 'BMODE') { BK.MODE = v; if (acc(BK.BOOK_ID) && !bkTest(v, 'book')(acc(BK.BOOK_ID))) BK.BOOK_ID = ''; BK.rows.forEach(r => { if (r.h && !(acc(r.h) && bkTest(v, 'head')(acc(r.h)))) r.h = ''; }); drawBulk(); } if (k === 'ttab') { args = { tab: v }; render(false, true); } if (k === 'status') { args.status = v; render(false, true); } if (k === 'tab') { A.tab = v; A.sel.clear(); drawLines(); } if (k === 'kind') { args.kind = v; render(false, true); } if (k === 'lgrp') { args.g = v; render(false, true); } if (k === 'atab') { args = { tab: v }; render(false, true); } if (k === 'role') { $('#pb').classList.toggle('hide', v === 'ADMIN'); $('#ap2').classList.toggle('hide', v !== 'ADMIN'); $('#ap3').classList.toggle('hide', v !== 'DEVELOPER'); } if (k === 'secs') store.set('lock', JSON.stringify(Object.assign(Lock.cfg(), { secs: +v }))); return; }
+  if (sg) { $$('button', sg).forEach(x => x.setAttribute('aria-pressed', x === b)); fx('tap'); const k = sg.dataset.seg, v = b.value; if (k === 'MODE') labels(); if (k === 'lang') { store.set('lang', v); if (droid('setVoiceLang')) AndroidBridge.setVoiceLang(v); } if (['mode', 'pattern', 'pack', 'look'].includes(k)) { setUi(k, v); if (k === 'pack') fx('ok'); } if (k === 'BMODE') { BK.MODE = v; if (acc(BK.BOOK_ID) && !bkTest(v, 'book')(acc(BK.BOOK_ID))) BK.BOOK_ID = ''; BK.rows.forEach(r => { if (r.h && !(acc(r.h) && bkTest(v, 'head')(acc(r.h)))) r.h = ''; }); drawBulk(); } if (k === 'ttab') { args = { tab: v }; render(false, true); } if (k === 'status') { args.status = v; render(false, true); } if (k === 'tab') { A.tab = v; A.sel.clear(); drawLines(); } if (k === 'kind') { args.kind = v; render(false, true); } if (k === 'lgrp') { args.g = v; render(false, true); } if (k === 'atab') { args = { tab: v }; render(false, true); } if (k === 'role') { $('#pb').classList.toggle('hide', v === 'ADMIN'); $('#ap2').classList.toggle('hide', v !== 'ADMIN'); $('#ap3').classList.toggle('hide', v !== 'DEVELOPER'); } if (k === 'secs') store.set('lock', JSON.stringify(Object.assign(Lock.cfg(), { secs: +v }))); return; }
   if (b.dataset.pick) { fx('tap'); return pickFor(b); } if (b.dataset.go) { fx('tap'); if (b.closest('#nav')) hist = page === 'home' || b.dataset.go === 'home' ? [] : [['home', {}]]; if (b.closest('#nav')) return go(b.dataset.go, {}, b.dataset.go === 'home' || page !== 'home'); return go(b.dataset.go, {}); }
   const f = D[b.dataset.act]; if (f) { if (!['saveV', 'delV'].includes(b.dataset.act)) fx('tap'); run(b, () => f(b)); }
 });
@@ -1858,7 +2070,7 @@ document.addEventListener('submit', e => e.preventDefault());
   if (window.AndroidBridge && AndroidBridge.setSecure) AndroidBridge.setSecure(store.get('shots') !== 'yes');
   if (!urlOk(server())) return auth('cloud');
   if (S.token) { Lock.show(); try { return await enterApp(); } catch (e) { if ($('#cloudBox')) return toast(e.message, true); if (S.token) { $('#root').innerHTML = `<div class="empty"><p>${esc(e.message)}</p><button class="btn p" id="again">Try again</button></div>`; $('#again').onclick = () => location.reload(); return; } } }
-  if (!$('.auth')) { auth('login'); try { const i = await call('appInfo'); if (!i.hasUsers) auth('register'); if (i.version !== VERSION) toast('The cloud code is an older version. Paste the new Code.gs and deploy it.', true); } catch (e) { toast(e.message, true); } }
+  if (!$('.auth')) { auth('login'); try { const i = await call('appInfo'); if (!i.hasUsers) auth('register'); if (i.version !== NEEDS) toast('The cloud code is an older version. Paste the new Code.gs and deploy it.', true); } catch (e) { toast(e.message, true); } }
 })();
 
 </script>
